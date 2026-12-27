@@ -1,0 +1,20 @@
+# Development dependencies. Edit this file, then run `make lock` to regenerate requirements-dev.txt.
+-r requirements.in
+
+# Testing
+pytest>=8.2
+pytest-django>=4.9
+pytest-cov>=5.0
+pytest-xdist>=3.5
+pytest-factoryboy>=2.7
+factory-boy>=3.3
+Faker>=22.0
+
+# Code Quality
+black>=24.0
+ruff>=0.6
+mypy>=1.11
+django-stubs[compatible-mypy]>=5.2,<5.3
+
+# Dependency locking
+pip-tools>=7.4

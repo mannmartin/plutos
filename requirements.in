@@ -1,0 +1,15 @@
+# Production dependencies. Edit this file, then run `make lock` to regenerate requirements.txt.
+
+# Django Core
+Django>=5.2,<5.3
+psycopg[binary]>=3.2
+django-environ>=0.11
+
+# Database & ORM utilities
+django-extensions>=3.2
+
+# Debugging (loaded only when DEBUG=True, outside tests)
+django-debug-toolbar>=4.4
+
+# For enhanced shell
+ipython>=8.18

@@ -1,0 +1,339 @@
+# Plutos - Family Accounting and Budgeting
+
+A Django-based family accounting and budgeting application with a Rails-inspired development workflow.
+
+## Tech Stack
+
+- **Django 5.2 LTS** - Web framework with built-in ORM (similar to ActiveRecord)
+- **PostgreSQL 16** - Database
+- **pytest + factory_boy** - Testing framework with factory-based test data
+- **Black + Ruff + mypy** - Code formatting, linting and type checking
+- **Docker Compose** - Everything runs in containers; nothing is installed on the host
+
+## Getting Started
+
+### Prerequisites
+
+- Docker Desktop (or Docker Engine with the Compose plugin)
+- `make`
+- Optional: VS Code with the Dev Containers extension
+
+No local Python, PostgreSQL or virtualenv is needed. Dependencies are baked into the
+`plutos-dev` image from the locked `requirements-dev.txt`, so every machine runs the same versions.
+
+### Initial Setup
+
+```bash
+git clone <your-repo-url>
+cd plutos
+make build      # Build the development image
+make migrate    # Create the database schema
+make test       # Everything should pass
+make seed       # Optional: sample users
+make server     # http://localhost:8000 (admin at /admin)
+```
+
+Default credentials after seeding:
+- Admin: `admin` / `admin123`
+- Test user: `john` / `password123`
+- Test user: `jane` / `password123`
+
+Run `make help` for all targets. Set `PLUTOS_PORT` to use a different host port than 8000.
+
+### Dev Container (optional)
+
+Open the folder in VS Code and choose "Dev Containers: Reopen in Container". It uses the same
+`compose.yaml` stack, so the terminal inside VS Code is already the app container and the
+commands below can be run directly.
+
+## Development Workflow
+
+The commands in this section run inside the app container. Either open a shell there with
+`make bash` (or use the Dev Container terminal), or run a single command with
+`make manage ARGS="<command>"`.
+
+### Dependencies
+
+Edit `requirements.in` (production) or `requirements-dev.in` (development), then run
+`make lock` to regenerate the pinned `requirements*.txt` files and rebuild the image.
+
+### Django Commands (Rails Equivalents)
+
+```bash
+# Rails: rails console
+python manage.py shell          # Basic shell
+python manage.py shell_plus     # Enhanced shell with models auto-imported
+
+# Rails: rails db:migrate
+python manage.py migrate
+
+# Rails: rails db:migrate:status
+python manage.py showmigrations
+
+# Rails: rails g migration
+python manage.py makemigrations
+
+# Rails: rails db:rollback
+python manage.py migrate <app_name> <migration_name>
+
+# Rails: rails db:seed
+python manage.py seed_db
+
+# Rails: rails routes
+python manage.py show_urls      # Requires django-extensions
+```
+
+### Testing with pytest
+
+```bash
+# Run all tests
+pytest
+
+# Run with coverage
+pytest --cov
+
+# Run specific test file
+pytest tests/test_example.py
+
+# Run specific test
+pytest tests/test_example.py::TestUserModel::test_create_user
+
+# Run tests matching a pattern
+pytest -k "user"
+
+# Run only unit tests
+pytest -m unit
+
+# Run only integration tests
+pytest -m integration
+
+# Run tests in parallel
+pytest -n auto
+
+# Verbose output
+pytest -v
+
+# Stop on first failure
+pytest -x
+```
+
+### Using Factory Boy (FactoryBot equivalent)
+
+```python
+# In tests/factories.py
+from tests.factories import UserFactory
+
+# Create a user
+user = UserFactory()
+
+# Create with specific attributes
+user = UserFactory(username='specific_user', email='user@example.com')
+
+# Create multiple users
+users = UserFactory.create_batch(5)
+
+# Build without saving to DB
+user = UserFactory.build()
+
+# Using with pytest fixtures (after registration in conftest.py)
+def test_something(user_factory):
+    user = user_factory()
+```
+
+### Code Quality
+
+```bash
+# Format code with Black
+black .
+
+# Check formatting without changing files
+black --check .
+
+# Lint with Ruff
+ruff check .
+
+# Auto-fix linting issues
+ruff check --fix .
+
+# Type checking with mypy
+mypy .
+```
+
+### Database Operations
+
+```bash
+# Access database shell
+python manage.py dbshell
+
+# Create a new app (like Rails scaffolding)
+python manage.py startapp <app_name>
+
+# Make migrations for an app
+python manage.py makemigrations <app_name>
+
+# Show SQL for migrations
+python manage.py sqlmigrate <app_name> <migration_number>
+
+# Reset database (careful!)
+python manage.py flush
+```
+
+## Project Structure
+
+```
+plutos/
+├── .devcontainer/          # DevContainer configuration
+│   ├── devcontainer.json
+│   ├── docker-compose.yml
+│   └── Dockerfile
+├── plutos/                 # Main project directory (like config/ in Rails)
+│   ├── settings.py        # Application settings
+│   ├── urls.py           # URL routing (like routes.rb)
+│   ├── wsgi.py           # WSGI config
+│   └── management/       # Custom management commands
+│       └── commands/
+│           └── seed_db.py
+├── tests/                 # Global tests
+│   ├── factories.py      # Factory definitions
+│   └── test_example.py   # Example tests
+├── conftest.py           # Pytest configuration
+├── pytest.ini            # Pytest settings
+├── pyproject.toml        # Python project configuration
+├── requirements.txt      # Production dependencies
+├── requirements-dev.txt  # Development dependencies
+├── manage.py            # Django management script
+└── .env                 # Environment variables
+```
+
+## TDD Workflow
+
+1. **Write a failing test**:
+   ```python
+   # tests/test_budgets.py
+   import pytest
+   from budgets.models import Budget
+   
+   @pytest.mark.django_db
+   def test_budget_creation():
+       budget = Budget.objects.create(
+           name="Groceries",
+           amount=500.00
+       )
+       assert budget.name == "Groceries"
+       assert budget.amount == 500.00
+   ```
+
+2. **Run the test** (it should fail):
+   ```bash
+   pytest tests/test_budgets.py -v
+   ```
+
+3. **Implement the feature**:
+   ```python
+   # budgets/models.py
+   from django.db import models
+   
+   class Budget(models.Model):
+       name = models.CharField(max_length=100)
+       amount = models.DecimalField(max_digits=10, decimal_places=2)
+   ```
+
+4. **Run migrations**:
+   ```bash
+   python manage.py makemigrations
+   python manage.py migrate
+   ```
+
+5. **Run the test again** (it should pass):
+   ```bash
+   pytest tests/test_budgets.py -v
+   ```
+
+6. **Refactor if needed** and ensure tests still pass
+
+## Creating a New App
+
+```bash
+# Create the app
+python manage.py startapp <app_name>
+
+# Add to INSTALLED_APPS in plutos/settings.py
+INSTALLED_APPS = [
+    ...
+    '<app_name>',
+]
+
+# Create models, views, tests
+# Run makemigrations and migrate
+python manage.py makemigrations <app_name>
+python manage.py migrate
+```
+
+## Useful Django Extensions Commands
+
+```bash
+# Show all URLs
+python manage.py show_urls
+
+# Generate a diagram of models
+python manage.py graph_models -a -o models.png
+
+# Shell with auto-imported models
+python manage.py shell_plus
+
+# Run development server with auto-reload
+python manage.py runserver_plus
+```
+
+## Tips for Rails Developers
+
+### Django ORM vs ActiveRecord
+
+| Rails (ActiveRecord) | Django (ORM) |
+|---------------------|--------------|
+| `User.all` | `User.objects.all()` |
+| `User.find(1)` | `User.objects.get(pk=1)` |
+| `User.where(active: true)` | `User.objects.filter(active=True)` |
+| `User.create(...)` | `User.objects.create(...)` |
+| `user.update(...)` | `user.save()` after changing attributes |
+| `user.destroy` | `user.delete()` |
+| `validates :name, presence: true` | Field with `blank=False` or custom validation |
+| `has_many :posts` | `ForeignKey` with `related_name` |
+
+### Key Differences
+
+- **Models**: Defined in `models.py` (not in `app/models/`)
+- **Migrations**: Auto-generated with `makemigrations`, not in `db/migrate/`
+- **Routes**: Defined in `urls.py` using `path()` or `re_path()`
+- **Templates**: Use Django template language (not ERB)
+- **Form handling**: Django Forms or ModelForms (not Rails forms)
+- **Validations**: Defined in model or form classes
+
+## Common Tasks
+
+### Add a new model
+
+1. Define in `app/models.py`
+2. Run `python manage.py makemigrations`
+3. Run `python manage.py migrate`
+4. Create factory in `tests/factories.py`
+5. Write tests in `tests/test_<model>.py`
+
+### Add a new view
+
+1. Define in `app/views.py`
+2. Add URL pattern in `app/urls.py`
+3. Include app URLs in `plutos/urls.py`
+4. Create template in `app/templates/`
+5. Write tests
+
+## Resources
+
+- [Django Documentation](https://docs.djangoproject.com/)
+- [pytest-django Documentation](https://pytest-django.readthedocs.io/)
+- [factory_boy Documentation](https://factoryboy.readthedocs.io/)
+- [Django for Rails Developers](https://djangoforrubyonrails.com/)
+
+## License
+
+[Your chosen license]

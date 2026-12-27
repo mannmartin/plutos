@@ -1,0 +1,4 @@
+# Devcontainer overrides on top of ../compose.yaml: keep the app container idle for VS Code.
+services:
+  app:
+    command: sleep infinity
