@@ -6,7 +6,7 @@ export HOST_GID := $(shell id -g)
 
 RUN = docker compose run --rm app
 
-.PHONY: help build up down server migrate makemigrations import messages test test-cov seed shell bash manage format lint lock clean destroy
+.PHONY: help build up down server migrate makemigrations import categories categorize uncategorized messages test test-cov seed shell bash manage format lint lock clean destroy
 
 help:
 	@echo "Available commands (all run in Docker):"
@@ -16,6 +16,9 @@ help:
 	@echo "  make migrate        - Run database migrations"
 	@echo "  make makemigrations - Create new migrations"
 	@echo "  make import         - Import statement PDFs from samples/ (or DIR=...)"
+	@echo "  make categories     - Create the starter categories and transaction type rules"
+	@echo "  make categorize     - Apply the rules (FROM=YYYY-MM-DD TO=YYYY-MM-DD ARGS=--overwrite-manual)"
+	@echo "  make uncategorized  - List the most frequent uncategorised counterparties"
 	@echo "  make messages       - Update and compile Czech translations"
 	@echo "  make test           - Run tests"
 	@echo "  make test-cov       - Run tests with HTML coverage report"
@@ -46,6 +49,15 @@ makemigrations:
 
 import:
 	$(RUN) python manage.py import_statements $(or $(DIR),samples)
+
+categories:
+	$(RUN) python manage.py create_categories
+
+categorize:
+	$(RUN) python manage.py categorize $(if $(FROM),--from $(FROM)) $(if $(TO),--to $(TO)) $(ARGS)
+
+uncategorized:
+	$(RUN) python manage.py uncategorized $(ARGS)
 
 messages:
 	$(RUN) sh -c "python manage.py makemessages -l cs --ignore=htmlcov && python manage.py compilemessages"

@@ -1,5 +1,11 @@
+from types import SimpleNamespace
+
 import pytest
+from django.contrib import admin
 from django.urls import reverse
+
+from ledger.admin import TransactionAdmin
+from ledger.models import CategorySource, Rule, Transaction
 
 MODELS = [
     "households_household",
@@ -7,16 +13,25 @@ MODELS = [
     "ledger_account",
     "ledger_statement",
     "ledger_transaction",
+    "ledger_category",
+    "ledger_rule",
 ]
 
 
 @pytest.mark.integration
 @pytest.mark.django_db
 @pytest.mark.parametrize("model", MODELS)
-def test_admin_pages_render(admin_client, transaction, member, model):
+def test_admin_pages_render(admin_client, transaction, member, condition, model):
     changelist = admin_client.get(reverse(f"admin:{model}_changelist"))
     assert changelist.status_code == 200
-    obj = {"households_member": member, "ledger_transaction": transaction}.get(model)
+    add = admin_client.get(reverse(f"admin:{model}_add"))
+    assert add.status_code in (200, 403)
+    obj = {
+        "households_member": member,
+        "ledger_transaction": transaction,
+        "ledger_category": condition.rule.category,
+        "ledger_rule": condition.rule,
+    }.get(model)
     if obj is not None:
         change = admin_client.get(reverse(f"admin:{model}_change", args=[obj.pk]))
         assert change.status_code == 200
@@ -28,3 +43,79 @@ def test_admin_is_in_czech(admin_client, transaction):
     response = admin_client.get(reverse("admin:ledger_transaction_changelist"))
     assert "transakce" in response.content.decode().lower()
     assert "Datum zaúčtování" in response.content.decode()
+
+
+def rule_form(household, category, value):
+    return {
+        "household": household.pk,
+        "name": "Groceries",
+        "category": category.pk,
+        "logic": "all",
+        "enabled": "on",
+        "conditions-TOTAL_FORMS": "1",
+        "conditions-INITIAL_FORMS": "0",
+        "conditions-MIN_NUM_FORMS": "0",
+        "conditions-MAX_NUM_FORMS": "1000",
+        "conditions-0-field": "counterparty_name",
+        "conditions-0-operator": "regex",
+        "conditions-0-value": value,
+    }
+
+
+@pytest.mark.integration
+@pytest.mark.django_db
+class TestCategorizationAdmin:
+    def test_saving_rule_applies_it(self, admin_client, transaction_factory, category_factory):
+        transaction = transaction_factory(counterparty_name="ALBERT 1234")
+        category = category_factory(household=transaction.household)
+
+        response = admin_client.post(
+            reverse("admin:ledger_rule_add"),
+            rule_form(transaction.household, category, "^albert"),
+            follow=True,
+        )
+
+        assert response.status_code == 200
+        transaction.refresh_from_db()
+        assert transaction.rule == Rule.objects.get()
+        assert transaction.category == category
+        assert "Kategorie aktualizována u 1 transakce." in response.content.decode()
+
+    def test_invalid_condition_is_rejected(self, admin_client, household, category_factory):
+        category = category_factory(household=household)
+        response = admin_client.post(
+            reverse("admin:ledger_rule_add"), rule_form(household, category, "(")
+        )
+        assert response.status_code == 200
+        assert "Neplatný regulární výraz" in response.content.decode()
+        assert not Rule.objects.exists()
+
+    def test_editing_category_marks_it_manual(self, rf, transaction, category):
+        transaction.category = category
+        form = SimpleNamespace(changed_data=["category"])
+        TransactionAdmin(Transaction, admin.site).save_model(rf.post("/"), transaction, form, True)
+        transaction.refresh_from_db()
+        assert transaction.category_source == CategorySource.MANUAL
+
+    def test_overwrite_action(self, admin_client, condition, transaction_factory, category_factory):
+        household = condition.rule.household
+        transaction = transaction_factory(
+            statement__account__household=household,
+            counterparty_name="Albert",
+            category=category_factory(household=household),
+            category_source=CategorySource.MANUAL,
+        )
+        changelist = reverse("admin:ledger_transaction_changelist")
+
+        admin_client.post(
+            changelist, {"action": "apply_rules", "_selected_action": [transaction.pk]}
+        )
+        transaction.refresh_from_db()
+        assert transaction.category_source == CategorySource.MANUAL
+
+        admin_client.post(
+            changelist,
+            {"action": "apply_rules_overwriting_manual", "_selected_action": [transaction.pk]},
+        )
+        transaction.refresh_from_db()
+        assert transaction.category == condition.rule.category

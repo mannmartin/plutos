@@ -118,3 +118,31 @@ class TransactionFactory(DjangoModelFactory):
     transaction_type = "Odchozí úhrada"
     counterparty_name = factory.Faker("company")
     bank_reference = factory.Sequence(lambda n: f"REF{n}")
+
+
+class CategoryFactory(DjangoModelFactory):
+    class Meta:
+        model = "ledger.Category"
+
+    household = factory.SubFactory(HouseholdFactory)
+    name = factory.Sequence(lambda n: f"Category {n}")
+    kind = "expense"
+
+
+class RuleFactory(DjangoModelFactory):
+    class Meta:
+        model = "ledger.Rule"
+
+    category = factory.SubFactory(CategoryFactory)
+    household = factory.SelfAttribute("category.household")
+    name = factory.Sequence(lambda n: f"Rule {n}")
+
+
+class ConditionFactory(DjangoModelFactory):
+    class Meta:
+        model = "ledger.Condition"
+
+    rule = factory.SubFactory(RuleFactory)
+    field = "counterparty_name"
+    operator = "contains"
+    value = "Albert"

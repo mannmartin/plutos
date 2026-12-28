@@ -6,12 +6,15 @@ from the file names do not show up in test output.
 """
 
 from functools import cache
+from io import StringIO
 from pathlib import Path
 
 import pytest
 from django.conf import settings
+from django.core.management import call_command
 
 from households.models import Household
+from ledger.categorization import plan_categories
 from ledger.importers import ParsedStatement, parse_statement
 from ledger.services import file_sha256, import_statement, save_statement
 
@@ -36,6 +39,11 @@ def test_all_statements_import_once():
     # Re-importing is a no-op, both for the same files and for the same periods
     assert not any(import_statement(path, household) for path in SAMPLES)
     assert not any(save_statement(parsed(path), household, path.name, "") for path in SAMPLES)
+
+    # The starter rules never conflict (counted only, so no statement data ends up in the output)
+    call_command("create_categories", stdout=StringIO(), stderr=StringIO())
+    conflicts = len(plan_categories(household).conflicts)
+    assert conflicts == 0
 
 
 @cache

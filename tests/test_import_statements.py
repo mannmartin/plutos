@@ -43,6 +43,17 @@ def statements(tmp_path, monkeypatch):
 @pytest.mark.integration
 @pytest.mark.django_db
 class TestImportStatements:
+    def test_categorizes_imported_transactions(
+        self, statements, category_factory, rule_factory, condition_factory
+    ):
+        household = Household.get_default()
+        rule = rule_factory(household=household, category=category_factory(household=household))
+        condition_factory(rule=rule, value="novák")
+
+        call_command("import_statements", str(statements("january.pdf", csob_pages())))
+
+        assert Transaction.objects.get().rule == rule
+
     def test_imports_statement(self, statements):
         path = statements("january.pdf", csob_pages())
         call_command("import_statements", str(path))

@@ -11,8 +11,11 @@ from pytest_factoryboy import register
 
 from tests.factories import (
     AccountFactory,
+    CategoryFactory,
+    ConditionFactory,
     HouseholdFactory,
     MemberFactory,
+    RuleFactory,
     StatementFactory,
     TransactionFactory,
     UserFactory,
@@ -26,6 +29,9 @@ register(MemberFactory)
 register(AccountFactory)
 register(StatementFactory)
 register(TransactionFactory)
+register(CategoryFactory)
+register(RuleFactory)
+register(ConditionFactory)
 
 
 @pytest.fixture

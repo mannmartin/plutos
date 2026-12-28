@@ -7,6 +7,7 @@ Usage:
 
 Statements whose period is already imported are skipped, so re-running is safe.
 A statement is rejected if its transactions do not add up to the closing balance.
+New transactions are categorised right away (see the categorize command).
 """
 
 from pathlib import Path
@@ -14,6 +15,7 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 
 from households.models import Household
+from ledger.categorization import categorize
 from ledger.importers import StatementParseError
 from ledger.services import import_statement
 
@@ -49,8 +51,27 @@ class Command(BaseCommand):
             f"Imported {imported} statements ({transactions} transactions), "
             f"skipped {skipped}, failed {failed}."
         )
+        if imported:
+            self._categorize(household)
         if failed:
             raise CommandError(f"{failed} statement(s) could not be imported")
+
+    def _categorize(self, household: Household) -> None:
+        plan, changed = categorize(household)
+        if plan.conflicts:
+            self.stderr.write(
+                self.style.WARNING(
+                    f"{len(plan.conflicts)} transaction(s) match more than one rule, no "
+                    "categories were changed. Run `make categorize` for details."
+                )
+            )
+            return
+        self.stdout.write(f"Categorised {changed} transactions.")
+        if plan.manual_overrides:
+            self.stdout.write(
+                f"{len(plan.manual_overrides)} manual categories differ from the rules and were "
+                "kept. Run `make categorize` to review them."
+            )
 
     def _collect(self, paths: list[Path]) -> list[Path]:
         files: list[Path] = []

@@ -1,6 +1,9 @@
 from decimal import Decimal
 
+from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models import F, Q
+from django.db.models.functions import Coalesce
 from django.utils.translation import gettext_lazy as _
 
 from households.models import Household, Member
@@ -71,6 +74,177 @@ class Statement(models.Model):
         return f"{self.account} {self.period_start:%Y-%m}"
 
 
+class CategoryKind(models.TextChoices):
+    EXPENSE = "expense", _("expense")
+    INCOME = "income", _("income")
+    SAVINGS = "savings", _("savings")
+    TRANSFER = "transfer", _("transfer")
+
+
+class Category(models.Model):
+    """A node in the household's category tree, e.g. Food › Groceries."""
+
+    household = models.ForeignKey(
+        Household, on_delete=models.CASCADE, related_name="categories", verbose_name=_("household")
+    )
+    parent = models.ForeignKey(
+        "self",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="children",
+        verbose_name=_("parent category"),
+    )
+    name = models.CharField(_("name"), max_length=100)
+    kind = models.CharField(
+        _("kind"),
+        max_length=20,
+        choices=CategoryKind.choices,
+        default=CategoryKind.EXPENSE,
+        help_text=_("Reports add up categories by kind; transfers are left out."),
+    )
+    own_transfers = models.BooleanField(
+        _("own account transfers"),
+        default=False,
+        help_text=_("Assigned automatically to transfers between the household's own accounts."),
+    )
+
+    class Meta:
+        verbose_name = _("category")
+        verbose_name_plural = _("categories")
+        # Children follow their parent (two levels deep in practice)
+        ordering = [
+            Coalesce(F("parent__name"), F("name")).asc(),
+            F("parent").asc(nulls_first=True),
+            "name",
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["household", "parent", "name"],
+                nulls_distinct=False,
+                name="unique_category_name",
+            ),
+            models.UniqueConstraint(
+                fields=["household"],
+                condition=Q(own_transfers=True),
+                name="unique_own_transfers_category",
+                violation_error_message=_("Only one category can hold own account transfers."),
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.parent} › {self.name}" if self.parent_id else self.name
+
+    def clean(self) -> None:
+        if self.parent is None:
+            return
+        if self.parent.household_id != self.household_id:
+            raise ValidationError({"parent": _("The parent belongs to another household.")})
+        if self.parent.kind != self.kind:
+            raise ValidationError({"kind": _("A category must have the same kind as its parent.")})
+        ancestor: Category | None = self.parent
+        while ancestor is not None:
+            if ancestor.pk == self.pk:
+                raise ValidationError({"parent": _("A category cannot be its own ancestor.")})
+            ancestor = ancestor.parent
+
+
+class Rule(models.Model):
+    """Assigns its category to every transaction that matches its conditions."""
+
+    class Logic(models.TextChoices):
+        ALL = "all", _("all conditions (AND)")
+        ANY = "any", _("any condition (OR)")
+
+    household = models.ForeignKey(
+        Household, on_delete=models.CASCADE, related_name="rules", verbose_name=_("household")
+    )
+    name = models.CharField(_("name"), max_length=100)
+    category = models.ForeignKey(
+        Category, on_delete=models.PROTECT, related_name="rules", verbose_name=_("category")
+    )
+    logic = models.CharField(_("match"), max_length=3, choices=Logic.choices, default=Logic.ALL)
+    enabled = models.BooleanField(_("enabled"), default=True)
+
+    class Meta:
+        verbose_name = _("rule")
+        verbose_name_plural = _("rules")
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(fields=["household", "name"], name="unique_rule_name")
+        ]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class ConditionField(models.TextChoices):
+    TEXT = "text", _("any text (counterparty or description)")
+    COUNTERPARTY_NAME = "counterparty_name", _("counterparty")
+    COUNTERPARTY_ACCOUNT = "counterparty_account", _("counterparty account")
+    DESCRIPTION = "description", _("description")
+    TRANSACTION_TYPE = "transaction_type", _("type")
+    VARIABLE_SYMBOL = "variable_symbol", _("variable symbol")
+    CARD_HOLDER = "card_holder", _("card holder")
+    ACCOUNT = "account", _("account")
+    AMOUNT = "amount", _("amount")
+
+
+class Operator(models.TextChoices):
+    CONTAINS = "contains", _("contains")
+    EQUALS = "equals", _("equals")
+    REGEX = "regex", _("matches regular expression")
+    LESS_THAN = "lt", _("is less than")
+    GREATER_THAN = "gt", _("is greater than")
+
+
+class Condition(models.Model):
+    """One test of a rule, e.g. "counterparty contains Albert"."""
+
+    rule = models.ForeignKey(
+        Rule, on_delete=models.CASCADE, related_name="conditions", verbose_name=_("rule")
+    )
+    field = models.CharField(_("field"), max_length=30, choices=ConditionField.choices)
+    operator = models.CharField(
+        _("operator"), max_length=10, choices=Operator.choices, default=Operator.CONTAINS
+    )
+    value = models.TextField(
+        _("value"),
+        help_text=_(
+            "One value per line; the condition holds if any of them matches. "
+            "Text is compared ignoring case and accents; expenses have negative amounts."
+        ),
+    )
+    negate = models.BooleanField(_("not"), default=False)
+
+    class Meta:
+        verbose_name = _("condition")
+        verbose_name_plural = _("conditions")
+        ordering = ["pk"]
+
+    def __str__(self) -> str:
+        text = f"{self.get_field_display()} {self.get_operator_display()} {', '.join(self.values)}"
+        return _("not: %(condition)s") % {"condition": text} if self.negate else text
+
+    @property
+    def values(self) -> list[str]:
+        return [line.strip() for line in self.value.splitlines() if line.strip()]
+
+    def clean(self) -> None:
+        from .categorization import compile_condition
+
+        try:
+            compile_condition(self)
+        except ValueError as e:
+            raise ValidationError({"value": str(e)}) from e
+
+
+class CategorySource(models.TextChoices):
+    RULE = "rule", _("rule")
+    MANUAL = "manual", _("manual")
+    TRANSFER = "transfer", _("own account transfer")
+
+
 class Transaction(models.Model):
     """A single movement on an account, as printed on the bank statement."""
 
@@ -111,6 +285,25 @@ class Transaction(models.Model):
         blank=True,
         related_name="transactions",
         verbose_name=_("member"),
+    )
+    category = models.ForeignKey(
+        Category,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="transactions",
+        verbose_name=_("category"),
+    )
+    category_source = models.CharField(
+        _("category source"), max_length=10, choices=CategorySource.choices, blank=True
+    )
+    rule = models.ForeignKey(
+        Rule,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="transactions",
+        verbose_name=_("rule"),
     )
 
     class Meta:

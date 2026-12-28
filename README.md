@@ -50,6 +50,30 @@ Each statement is checked before it is saved: the opening balance plus all trans
 equal the closing balance. Re-running the import skips statements that are already loaded.
 `make test` also checks every PDF in `samples/` (these tests are skipped when the folder is empty).
 
+### Categories and rules
+
+```bash
+make categories          # starter category tree (in Czech) and rules for bank transaction types
+make uncategorized       # most frequent counterparties without a category: write rules for these
+make categorize          # re-apply all rules (FROM=2026-01-01 TO=2026-03-31 for a date range)
+```
+
+Categories and rules are edited in the Django admin. Each category has a kind (expense, income,
+savings, transfer). A rule has one or more conditions combined with AND or OR. A condition holds
+when its field (counterparty, account, description, type, symbol, amount, …) matches any of its
+values, one value per line; text is compared ignoring case and accents.
+
+A transaction gets its category in this order:
+
+1. Transfers between your own accounts go to the category marked "own account transfers".
+2. Otherwise the matching rule sets the category. At most one rule may match: if several do, no
+   category is changed and the conflicts are listed until the rules are made more specific.
+3. A category set by hand in the admin is kept. Rules replace it only after confirmation
+   (`make categorize` asks, `ARGS=--overwrite-manual` pre-confirms, and the admin has an
+   "Apply rules and overwrite manual categories" action).
+
+Rules are applied automatically after each import and whenever a rule is saved or deleted.
+
 Run `make help` for all targets. Set `PLUTOS_PORT` to use a different host port than 8000.
 
 ### Dev Container (optional)

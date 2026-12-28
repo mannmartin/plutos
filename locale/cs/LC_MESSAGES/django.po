@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 22:29+0100\n"
+"POT-Creation-Date: 2026-12-28 09:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,16 +17,18 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=4; plural=(n == 1 && n % 1 == 0) ? 0 : (n >= 2 && n "
 "<= 4 && n % 1 == 0) ? 1: (n % 1 != 0 ) ? 2 : 3;\n"
+
 #: households/apps.py:8
 msgid "Households"
 msgstr "Domácnosti"
 
-#: households/models.py:9 households/models.py:33 ledger/models.py:22
+#: households/models.py:9 households/models.py:33 ledger/models.py:25
+#: ledger/models.py:98 ledger/models.py:162
 msgid "name"
 msgstr "název"
 
-#: households/models.py:12 households/models.py:31 ledger/models.py:18
-#: ledger/models.py:81
+#: households/models.py:12 households/models.py:31 ledger/models.py:21
+#: ledger/models.py:88 ledger/models.py:160 ledger/models.py:255
 msgid "household"
 msgstr "domácnost"
 
@@ -42,7 +44,7 @@ msgstr "Domácnost"
 msgid "user"
 msgstr "uživatel"
 
-#: households/models.py:44 ledger/models.py:113
+#: households/models.py:44 ledger/models.py:287
 msgid "member"
 msgstr "člen"
 
@@ -50,134 +52,583 @@ msgstr "člen"
 msgid "members"
 msgstr "členové"
 
+#: ledger/admin.py:31
+#, python-format
+msgid ""
+"%(count)d transaction matches more than one rule, so no categories were "
+"changed. Make the rules more specific: %(examples)s"
+msgid_plural ""
+"%(count)d transactions match more than one rule, so no categories were "
+"changed. Make the rules more specific: %(examples)s"
+msgstr[0] ""
+"%(count)d transakce odpovídá více pravidlům, proto se žádné kategorie "
+"nezměnily. Upřesněte pravidla: %(examples)s"
+msgstr[1] ""
+"%(count)d transakce odpovídají více pravidlům, proto se žádné kategorie "
+"nezměnily. Upřesněte pravidla: %(examples)s"
+msgstr[2] ""
+"%(count)d transakce odpovídají více pravidlům, proto se žádné kategorie "
+"nezměnily. Upřesněte pravidla: %(examples)s"
+msgstr[3] ""
+"%(count)d transakcí odpovídá více pravidlům, proto se žádné kategorie "
+"nezměnily. Upřesněte pravidla: %(examples)s"
+
+#: ledger/admin.py:45
+#, python-format
+msgid "Category updated for %(count)d transaction."
+msgid_plural "Categories updated for %(count)d transactions."
+msgstr[0] "Kategorie aktualizována u %(count)d transakce."
+msgstr[1] "Kategorie aktualizovány u %(count)d transakcí."
+msgstr[2] "Kategorie aktualizovány u %(count)d transakcí."
+msgstr[3] "Kategorie aktualizovány u %(count)d transakcí."
+
+#: ledger/admin.py:56
+#, python-format
+msgid ""
+"%(count)d manually categorised transaction matches a rule with another "
+"category and was kept. Use the action “Apply rules and overwrite manual "
+"categories” to replace it."
+msgid_plural ""
+"%(count)d manually categorised transactions match a rule with another "
+"category and were kept. Use the action “Apply rules and overwrite manual "
+"categories” to replace them."
+msgstr[0] ""
+"%(count)d ručně zařazená transakce odpovídá pravidlu s jinou kategorií a "
+"byla ponechána. Chcete-li ji nahradit, použijte akci „Použít pravidla a "
+"přepsat ruční kategorie“."
+msgstr[1] ""
+"%(count)d ručně zařazené transakce odpovídají pravidlu s jinou kategorií a "
+"byly ponechány. Chcete-li je nahradit, použijte akci „Použít pravidla a "
+"přepsat ruční kategorie“."
+msgstr[2] ""
+"%(count)d ručně zařazené transakce odpovídají pravidlu s jinou kategorií a "
+"byly ponechány. Chcete-li je nahradit, použijte akci „Použít pravidla a "
+"přepsat ruční kategorie“."
+msgstr[3] ""
+"%(count)d ručně zařazených transakcí odpovídá pravidlu s jinou kategorií a "
+"byly ponechány. Chcete-li je nahradit, použijte akci „Použít pravidla a "
+"přepsat ruční kategorie“."
+
+#: ledger/admin.py:108 ledger/admin.py:136 ledger/models.py:311
+msgid "transactions"
+msgstr "transakce"
+
+#: ledger/admin.py:204
+msgid "Apply rules"
+msgstr "Použít pravidla"
+
+#: ledger/admin.py:209
+msgid "Apply rules and overwrite manual categories"
+msgstr "Použít pravidla a přepsat ruční kategorie"
+
 #: ledger/apps.py:8
 msgid "Ledger"
 msgstr "Účetnictví"
 
-#: ledger/models.py:20
+#: ledger/categorization.py:68
+#, python-format
+msgid "“%(value)s” is not a number."
+msgstr "„%(value)s“ není číslo."
+
+#: ledger/categorization.py:83
+msgid "Enter at least one value."
+msgstr "Zadejte alespoň jednu hodnotu."
+
+#: ledger/categorization.py:87
+msgid "Only amounts can be compared by less than or greater than."
+msgstr "Porovnání menší než a větší než lze použít jen u částky."
+
+#: ledger/categorization.py:104
+msgid "Amounts can be compared only by equals, less than or greater than."
+msgstr "Částku lze porovnat jen pomocí rovná se, menší než nebo větší než."
+
+#: ledger/categorization.py:118
+#, python-format
+msgid "Invalid regular expression: %(error)s"
+msgstr "Neplatný regulární výraz: %(error)s"
+
+#: ledger/management/commands/create_categories.py:19
+msgid "Own accounts"
+msgstr "Vlastní účty"
+
+#: ledger/management/commands/create_categories.py:24
+#: ledger/management/commands/create_categories.py:57
+msgid "Housing"
+msgstr "Bydlení"
+
+#: ledger/management/commands/create_categories.py:25
+#: ledger/management/commands/create_categories.py:57
+msgid "Mortgage"
+msgstr "Hypotéka"
+
+#: ledger/management/commands/create_categories.py:25
+msgid "Energy"
+msgstr "Energie"
+
+#: ledger/management/commands/create_categories.py:25
+msgid "Services"
+msgstr "Služby"
+
+#: ledger/management/commands/create_categories.py:25
+msgid "Internet and phone"
+msgstr "Internet a telefon"
+
+#: ledger/management/commands/create_categories.py:27
+msgid "Food"
+msgstr "Jídlo"
+
+#: ledger/management/commands/create_categories.py:27
+msgid "Groceries"
+msgstr "Potraviny"
+
+#: ledger/management/commands/create_categories.py:27
+msgid "Restaurants and cafés"
+msgstr "Restaurace a kavárny"
+
+#: ledger/management/commands/create_categories.py:28
+msgid "Transport"
+msgstr "Doprava"
+
+#: ledger/management/commands/create_categories.py:28
+msgid "Fuel"
+msgstr "Pohonné hmoty"
+
+#: ledger/management/commands/create_categories.py:28
+msgid "Public transport"
+msgstr "Veřejná doprava"
+
+#: ledger/management/commands/create_categories.py:28
+msgid "Car"
+msgstr "Auto"
+
+#: ledger/management/commands/create_categories.py:29
+msgid "Health"
+msgstr "Zdraví"
+
+#: ledger/management/commands/create_categories.py:29
+msgid "Pharmacy"
+msgstr "Lékárna"
+
+#: ledger/management/commands/create_categories.py:29
+msgid "Doctors"
+msgstr "Lékaři"
+
+#: ledger/management/commands/create_categories.py:30
+msgid "Kids"
+msgstr "Děti"
+
+#: ledger/management/commands/create_categories.py:30
+msgid "School"
+msgstr "Škola"
+
+#: ledger/management/commands/create_categories.py:30
+msgid "Activities"
+msgstr "Kroužky"
+
+#: ledger/management/commands/create_categories.py:31
+msgid "Shopping"
+msgstr "Nákupy"
+
+#: ledger/management/commands/create_categories.py:31
+msgid "Clothes"
+msgstr "Oblečení"
+
+#: ledger/management/commands/create_categories.py:31
+msgid "Home"
+msgstr "Domácnost"
+
+#: ledger/management/commands/create_categories.py:31
+msgid "Electronics"
+msgstr "Elektronika"
+
+#: ledger/management/commands/create_categories.py:32
+msgid "Leisure"
+msgstr "Volný čas"
+
+#: ledger/management/commands/create_categories.py:32
+msgid "Sport"
+msgstr "Sport"
+
+#: ledger/management/commands/create_categories.py:32
+msgid "Holidays"
+msgstr "Dovolená"
+
+#: ledger/management/commands/create_categories.py:32
+msgid "Culture"
+msgstr "Kultura"
+
+#: ledger/management/commands/create_categories.py:33
+msgid "Subscriptions"
+msgstr "Předplatné"
+
+#: ledger/management/commands/create_categories.py:34
+#: ledger/management/commands/create_categories.py:49
+#: ledger/management/commands/create_categories.py:58
+msgid "Finance"
+msgstr "Finance"
+
+#: ledger/management/commands/create_categories.py:34
+#: ledger/management/commands/create_categories.py:49
+msgid "Bank fees"
+msgstr "Bankovní poplatky"
+
+#: ledger/management/commands/create_categories.py:34
+#: ledger/management/commands/create_categories.py:58
+msgid "Loans"
+msgstr "Půjčky"
+
+#: ledger/management/commands/create_categories.py:34
+msgid "Insurance"
+msgstr "Pojištění"
+
+#: ledger/management/commands/create_categories.py:35
+#: ledger/management/commands/create_categories.py:56
+msgid "Cash"
+msgstr "Hotovost"
+
+#: ledger/management/commands/create_categories.py:36
+msgid "Gifts"
+msgstr "Dary"
+
+#: ledger/management/commands/create_categories.py:37
+msgid "Other"
+msgstr "Ostatní"
+
+#: ledger/management/commands/create_categories.py:40
+#: ledger/management/commands/create_categories.py:50
+#: ledger/management/commands/create_categories.py:53
+msgid "Income"
+msgstr "Příjmy"
+
+#: ledger/management/commands/create_categories.py:41
+msgid "Salary"
+msgstr "Mzda"
+
+#: ledger/management/commands/create_categories.py:41
+#: ledger/management/commands/create_categories.py:50
+msgid "Interest"
+msgstr "Úroky"
+
+#: ledger/management/commands/create_categories.py:41
+#: ledger/management/commands/create_categories.py:52
+#: ledger/management/commands/create_categories.py:53
+msgid "Rewards and cashback"
+msgstr "Odměny a cashback"
+
+#: ledger/management/commands/create_categories.py:41
+msgid "Other income"
+msgstr "Ostatní příjmy"
+
+#: ledger/management/commands/create_categories.py:43
+#: ledger/management/commands/create_categories.py:59
+msgid "Savings"
+msgstr "Spoření"
+
+#: ledger/management/commands/create_categories.py:43
+#: ledger/management/commands/create_categories.py:59
+msgid "Investments"
+msgstr "Investice"
+
+#: ledger/management/commands/create_categories.py:43
+msgid "Savings accounts"
+msgstr "Spořicí účty"
+
+#: ledger/management/commands/create_categories.py:44
+#: ledger/management/commands/create_categories.py:62
+msgid "Transfers"
+msgstr "Převody"
+
+#: ledger/management/commands/create_categories.py:44
+#: ledger/management/commands/create_categories.py:61
+#: ledger/management/commands/create_categories.py:62
+msgid "Credit card repayment"
+msgstr "Splátka kreditní karty"
+
+#: ledger/management/commands/create_categories.py:56
+msgid "Cash withdrawals"
+msgstr "Výběry hotovosti"
+
+#: ledger/models.py:23
 msgid "bank"
 msgstr "banka"
 
-#: ledger/models.py:21
+#: ledger/models.py:24
 msgid "account number"
 msgstr "číslo účtu"
 
-#: ledger/models.py:30
+#: ledger/models.py:33
 msgid "owner"
 msgstr "vlastník"
 
-#: ledger/models.py:34 ledger/models.py:49 ledger/models.py:84
+#: ledger/models.py:37 ledger/models.py:52 ledger/models.py:189
+#: ledger/models.py:258
 msgid "account"
 msgstr "účet"
 
-#: ledger/models.py:35
+#: ledger/models.py:38
 msgid "accounts"
 msgstr "účty"
 
-#: ledger/models.py:51
+#: ledger/models.py:54
 msgid "statement number"
 msgstr "číslo výpisu"
 
-#: ledger/models.py:52
+#: ledger/models.py:55
 msgid "period start"
 msgstr "začátek období"
 
-#: ledger/models.py:53
+#: ledger/models.py:56
 msgid "period end"
 msgstr "konec období"
 
-#: ledger/models.py:54
+#: ledger/models.py:57
 msgid "opening balance"
 msgstr "počáteční zůstatek"
 
-#: ledger/models.py:55
+#: ledger/models.py:58
 msgid "closing balance"
 msgstr "konečný zůstatek"
 
-#: ledger/models.py:56
+#: ledger/models.py:59
 msgid "source file"
 msgstr "zdrojový soubor"
 
-#: ledger/models.py:57
+#: ledger/models.py:60
 msgid "SHA-256"
 msgstr "SHA-256"
 
-#: ledger/models.py:58
+#: ledger/models.py:61
 msgid "imported at"
 msgstr "importováno"
 
-#: ledger/models.py:61 ledger/models.py:90
+#: ledger/models.py:64 ledger/models.py:264
 msgid "statement"
 msgstr "výpis"
 
-#: ledger/models.py:62
+#: ledger/models.py:65
 msgid "statements"
 msgstr "výpisy"
 
-#: ledger/models.py:92
-msgid "position"
-msgstr "pořadí"
+#: ledger/models.py:78
+msgid "expense"
+msgstr "výdaj"
 
-#: ledger/models.py:93
-msgid "booking date"
-msgstr "datum zaúčtování"
+#: ledger/models.py:79
+msgid "income"
+msgstr "příjem"
 
-#: ledger/models.py:94
-msgid "value date"
-msgstr "datum provedení"
+#: ledger/models.py:80
+msgid "savings"
+msgstr "spoření"
 
-#: ledger/models.py:95
-msgid "amount"
-msgstr "částka"
+#: ledger/models.py:81
+msgid "transfer"
+msgstr "převod"
 
 #: ledger/models.py:96
-msgid "fee"
-msgstr "poplatek"
+msgid "parent category"
+msgstr "nadřazená kategorie"
 
-#: ledger/models.py:97
-msgid "type"
-msgstr "typ"
+#: ledger/models.py:100
+msgid "kind"
+msgstr "druh"
 
-#: ledger/models.py:98
+#: ledger/models.py:104
+msgid "Reports add up categories by kind; transfers are left out."
+msgstr "Přehledy sčítají kategorie podle druhu; převody se nezapočítávají."
+
+#: ledger/models.py:107
+msgid "own account transfers"
+msgstr "převody mezi vlastními účty"
+
+#: ledger/models.py:109
+msgid ""
+"Assigned automatically to transfers between the household's own accounts."
+msgstr "Automaticky se přiřazuje převodům mezi vlastními účty domácnosti."
+
+#: ledger/models.py:113 ledger/models.py:164 ledger/models.py:295
+msgid "category"
+msgstr "kategorie"
+
+#: ledger/models.py:114
+msgid "categories"
+msgstr "kategorie"
+
+#: ledger/models.py:131
+msgid "Only one category can hold own account transfers."
+msgstr "Převody mezi vlastními účty může mít jen jedna kategorie."
+
+#: ledger/models.py:142
+msgid "The parent belongs to another household."
+msgstr "Nadřazená kategorie patří jiné domácnosti."
+
+#: ledger/models.py:144
+msgid "A category must have the same kind as its parent."
+msgstr "Kategorie musí mít stejný druh jako nadřazená kategorie."
+
+#: ledger/models.py:148
+msgid "A category cannot be its own ancestor."
+msgstr "Kategorie nemůže být nadřazená sama sobě."
+
+#: ledger/models.py:156
+msgid "all conditions (AND)"
+msgstr "všechny podmínky (A ZÁROVEŇ)"
+
+#: ledger/models.py:157
+msgid "any condition (OR)"
+msgstr "kterákoli podmínka (NEBO)"
+
+#: ledger/models.py:166
+msgid "match"
+msgstr "shoda"
+
+#: ledger/models.py:167
+msgid "enabled"
+msgstr "aktivní"
+
+#: ledger/models.py:170 ledger/models.py:205 ledger/models.py:243
+#: ledger/models.py:306
+msgid "rule"
+msgstr "pravidlo"
+
+#: ledger/models.py:171
+msgid "rules"
+msgstr "pravidla"
+
+#: ledger/models.py:182
+msgid "any text (counterparty or description)"
+msgstr "libovolný text (protistrana nebo popis)"
+
+#: ledger/models.py:183 ledger/models.py:272
 msgid "counterparty"
 msgstr "protistrana"
 
-#: ledger/models.py:99
+#: ledger/models.py:184 ledger/models.py:273
 msgid "counterparty account"
 msgstr "protiúčet"
 
-#: ledger/models.py:100
-msgid "variable symbol"
-msgstr "variabilní symbol"
-
-#: ledger/models.py:101
-msgid "constant symbol"
-msgstr "konstantní symbol"
-
-#: ledger/models.py:102
-msgid "specific symbol"
-msgstr "specifický symbol"
-
-#: ledger/models.py:103
-msgid "card number"
-msgstr "číslo karty"
-
-#: ledger/models.py:104
-msgid "card holder"
-msgstr "držitel karty"
-
-#: ledger/models.py:105
+#: ledger/models.py:185 ledger/models.py:279
 msgid "description"
 msgstr "popis"
 
-#: ledger/models.py:106
+#: ledger/models.py:186 ledger/models.py:271
+msgid "type"
+msgstr "typ"
+
+#: ledger/models.py:187 ledger/models.py:274
+msgid "variable symbol"
+msgstr "variabilní symbol"
+
+#: ledger/models.py:188 ledger/models.py:278
+msgid "card holder"
+msgstr "držitel karty"
+
+#: ledger/models.py:190 ledger/models.py:269
+msgid "amount"
+msgstr "částka"
+
+#: ledger/models.py:194
+msgid "contains"
+msgstr "obsahuje"
+
+#: ledger/models.py:195
+msgid "equals"
+msgstr "rovná se"
+
+#: ledger/models.py:196
+msgid "matches regular expression"
+msgstr "odpovídá regulárnímu výrazu"
+
+#: ledger/models.py:197
+msgid "is less than"
+msgstr "je menší než"
+
+#: ledger/models.py:198
+msgid "is greater than"
+msgstr "je větší než"
+
+#: ledger/models.py:207
+msgid "field"
+msgstr "pole"
+
+#: ledger/models.py:209
+msgid "operator"
+msgstr "operátor"
+
+#: ledger/models.py:212
+msgid "value"
+msgstr "hodnota"
+
+#: ledger/models.py:214
+msgid ""
+"One value per line; the condition holds if any of them matches. Text is "
+"compared ignoring case and accents; expenses have negative amounts."
+msgstr ""
+"Jedna hodnota na řádek; podmínka platí, pokud odpovídá kterákoli z nich. "
+"Text se porovnává bez ohledu na velikost písmen a diakritiku; výdaje mají "
+"zápornou částku."
+
+#: ledger/models.py:218
+msgid "not"
+msgstr "neplatí"
+
+#: ledger/models.py:221
+msgid "condition"
+msgstr "podmínka"
+
+#: ledger/models.py:222
+msgid "conditions"
+msgstr "podmínky"
+
+#: ledger/models.py:227
+#, python-format
+msgid "not: %(condition)s"
+msgstr "neplatí: %(condition)s"
+
+#: ledger/models.py:244
+msgid "manual"
+msgstr "ručně"
+
+#: ledger/models.py:245
+msgid "own account transfer"
+msgstr "převod mezi vlastními účty"
+
+#: ledger/models.py:266
+msgid "position"
+msgstr "pořadí"
+
+#: ledger/models.py:267
+msgid "booking date"
+msgstr "datum zaúčtování"
+
+#: ledger/models.py:268
+msgid "value date"
+msgstr "datum provedení"
+
+#: ledger/models.py:270
+msgid "fee"
+msgstr "poplatek"
+
+#: ledger/models.py:275
+msgid "constant symbol"
+msgstr "konstantní symbol"
+
+#: ledger/models.py:276
+msgid "specific symbol"
+msgstr "specifický symbol"
+
+#: ledger/models.py:277
+msgid "card number"
+msgstr "číslo karty"
+
+#: ledger/models.py:280
 msgid "bank reference"
 msgstr "reference banky"
 
-#: ledger/models.py:117
-msgid "transaction"
-msgstr "transakce"
+#: ledger/models.py:298
+msgid "category source"
+msgstr "původ kategorie"
 
-#: ledger/models.py:118
-msgid "transactions"
+#: ledger/models.py:310
+msgid "transaction"
 msgstr "transakce"

@@ -23,9 +23,9 @@ features are actually needed along the way. Anything not required for that is de
 - [x] `households` app: household and its members (multiple family members share one ledger)
   - [x] Single household in practice, but every domain model has a `household` FK
   - [x] `Member` with optional link to `User` (adults log in; kids are members without a login)
-- [ ] `ledger` app:
+- [x] `ledger` app:
   - [x] Bank accounts
-  - [ ] Hierarchical categories (e.g. Food → Groceries)
+  - [x] Hierarchical categories (e.g. Food → Groceries) with a kind: expense, income, savings, transfer
   - [x] Transactions: `Decimal` amount (CZK only), date, counterparty, note, optional member, bank reference ID for deduplication
 - [x] Bank statement import (`make import`):
   - [x] PDF statement parser (`pdfplumber`, text layer; banks only issue official statements as PDF)
@@ -38,10 +38,15 @@ features are actually needed along the way. Anything not required for that is de
   - [x] Tests use synthetic statement text/PDFs only; real statements live in git-ignored `samples/`
   - [ ] Load full-year 2026 statements (missing: one ČSOB account Sep–Nov, two ČSOB accounts Jan–Oct, December everywhere)
   - [ ] Later / optional: bank API (PSD2) integration
-- [ ] Detect transfers between own accounts (ČSOB ↔ Air Bank) and exclude them from income/expense
-- [ ] Rule-based auto-categorization ("counterparty contains X → category Y") with manual override
-- [ ] Django admin for all models (done for households, accounts, statements, transactions)
-- [ ] Factories and tests for all models (done except categories); `seed_db` creates the household and members
+- [x] Detect transfers between own accounts (ČSOB ↔ Air Bank) and exclude them from income/expense
+- [x] Rule-based auto-categorization (step 2): conditions combined with AND/OR, multiple values per
+      condition, stop on conflicting rules, manual categories kept unless confirmed, date ranges
+      (`make categories`, `make categorize`, `make uncategorized`)
+- [ ] Write merchant rules for the most frequent counterparties (starter set covers 224 of 1,474)
+- [ ] Manual categorization in the admin (step 3): category editable in the list, filters,
+      "create rule from this transaction"
+- [ ] Django admin for all models (done for households, accounts, statements, transactions, categories, rules)
+- [x] Factories and tests for all models; `seed_db` creates the household and members
 
 ## 3. Analysis and UI
 
@@ -70,3 +75,15 @@ Deferred until the 2026 analysis shows they are needed:
 - **Currency:** CZK only.
 - **Hosting:** undecided; local development only for now.
 - **Scope:** minimal valuable product driven by the 2026 analysis.
+
+## Decisions (2026-12-28, step 2)
+
+- **Category kinds:** expense, income, savings, transfer; transfers are left out of reports.
+- **Rules:** several conditions combined with AND or OR; a condition lists alternative values.
+- **Conflicts:** at most one rule may match a transaction; otherwise nothing changes and the
+  conflicts are reported.
+- **Manual categories:** never overwritten without confirmation (prompt, `--overwrite-manual`,
+  or the admin overwrite action).
+- **When:** automatically after import and rule changes, plus `make categorize` for a date range.
+- **Own account transfers:** detected automatically by account number, before the rules.
+- **Starter set:** category tree plus rules for the banks' transaction types.
