@@ -9,11 +9,23 @@ This file is automatically loaded by pytest and provides:
 import pytest
 from pytest_factoryboy import register
 
-from tests.factories import UserFactory
+from tests.factories import (
+    AccountFactory,
+    HouseholdFactory,
+    MemberFactory,
+    StatementFactory,
+    TransactionFactory,
+    UserFactory,
+)
 
 # Registered factories provide `<model>_factory` and `<model>` fixtures,
 # e.g. `user_factory` and `user`.
 register(UserFactory)
+register(HouseholdFactory)
+register(MemberFactory)
+register(AccountFactory)
+register(StatementFactory)
+register(TransactionFactory)
 
 
 @pytest.fixture

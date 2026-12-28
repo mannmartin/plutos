@@ -48,10 +48,9 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     # Third-party apps
     "django_extensions",
-    # Local apps will go here
-    # 'accounts',
-    # 'budgets',
-    # 'transactions',
+    # Local apps
+    "households",
+    "ledger",
 ]
 
 MIDDLEWARE = [
@@ -125,6 +124,8 @@ LANGUAGE_CODE = "cs"
 TIME_ZONE = "Europe/Prague"
 
 USE_I18N = True
+
+LOCALE_PATHS = [BASE_DIR / "locale"]
 
 USE_TZ = True
 

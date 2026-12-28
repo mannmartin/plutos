@@ -6,7 +6,7 @@ export HOST_GID := $(shell id -g)
 
 RUN = docker compose run --rm app
 
-.PHONY: help build up down server migrate makemigrations test test-cov seed shell bash manage format lint lock clean destroy
+.PHONY: help build up down server migrate makemigrations import messages test test-cov seed shell bash manage format lint lock clean destroy
 
 help:
 	@echo "Available commands (all run in Docker):"
@@ -15,6 +15,8 @@ help:
 	@echo "  make down           - Stop all containers"
 	@echo "  make migrate        - Run database migrations"
 	@echo "  make makemigrations - Create new migrations"
+	@echo "  make import         - Import statement PDFs from samples/ (or DIR=...)"
+	@echo "  make messages       - Update and compile Czech translations"
 	@echo "  make test           - Run tests"
 	@echo "  make test-cov       - Run tests with HTML coverage report"
 	@echo "  make seed           - Seed database with test data"
@@ -41,6 +43,12 @@ migrate:
 
 makemigrations:
 	$(RUN) python manage.py makemigrations
+
+import:
+	$(RUN) python manage.py import_statements $(or $(DIR),samples)
+
+messages:
+	$(RUN) sh -c "python manage.py makemessages -l cs --ignore=htmlcov && python manage.py compilemessages"
 
 test:
 	$(RUN) pytest -v

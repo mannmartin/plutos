@@ -20,28 +20,28 @@ features are actually needed along the way. Anything not required for that is de
 
 ## 2. Core domain model
 
-- [ ] `households` app: household and its members (multiple family members share one ledger)
-  - [ ] Single household in practice, but every domain model has a `household` FK
-  - [ ] `Member` with optional link to `User` (adults log in; kids are members without a login)
+- [x] `households` app: household and its members (multiple family members share one ledger)
+  - [x] Single household in practice, but every domain model has a `household` FK
+  - [x] `Member` with optional link to `User` (adults log in; kids are members without a login)
 - [ ] `ledger` app:
-  - [ ] Bank accounts
+  - [x] Bank accounts
   - [ ] Hierarchical categories (e.g. Food → Groceries)
-  - [ ] Transactions: `Decimal` amount (CZK only), date, counterparty, note, optional member, bank reference ID for deduplication
-- [ ] Bank statement import:
-  - [ ] PDF statement parser (`pdfplumber`, text layer; banks only issue official statements as PDF)
-  - [ ] ČSOB parser (`*_MCZB.pdf`): 2-line rows, date without year (take it from the statement period),
+  - [x] Transactions: `Decimal` amount (CZK only), date, counterparty, note, optional member, bank reference ID for deduplication
+- [x] Bank statement import (`make import`):
+  - [x] PDF statement parser (`pdfplumber`, text layer; banks only issue official statements as PDF)
+  - [x] ČSOB parser (`*_MCZB.pdf`): 2-line rows, date without year (take it from the statement period),
         3–4 digit per-statement ID, running balance per row; covers current, savings and credit card accounts
-  - [ ] Air Bank parser (`Vypis z uctu … .pdf`): 2-line rows, booking + execution date, 12-digit
+  - [x] Air Bank parser (`Vypis z uctu … .pdf`): 2-line rows, booking + execution date, 12-digit
         transaction reference, signed fee column (balance = start + Σ amount + Σ fee), FX info line
-  - [ ] Reject a statement unless start balance + Σ transactions == end balance (and ČSOB running balance matches)
-  - [ ] Idempotent re-import (no duplicates): Air Bank → reference number; ČSOB → account + statement no. + ID
-  - [ ] Tests use synthetic statement text/PDFs only; real statements live in git-ignored `samples/`
-  - [ ] Load full-year 2026 statements
+  - [x] Reject a statement unless start balance + Σ transactions == end balance (and ČSOB running balance matches)
+  - [x] Idempotent re-import (no duplicates): Air Bank → reference number; ČSOB → account + statement no. + ID
+  - [x] Tests use synthetic statement text/PDFs only; real statements live in git-ignored `samples/`
+  - [ ] Load full-year 2026 statements (missing: one ČSOB account Sep–Nov, two ČSOB accounts Jan–Oct, December everywhere)
   - [ ] Later / optional: bank API (PSD2) integration
 - [ ] Detect transfers between own accounts (ČSOB ↔ Air Bank) and exclude them from income/expense
 - [ ] Rule-based auto-categorization ("counterparty contains X → category Y") with manual override
-- [ ] Django admin for all models
-- [ ] Factories and tests for all models; extend `seed_db` with sample accounts, categories and transactions
+- [ ] Django admin for all models (done for households, accounts, statements, transactions)
+- [ ] Factories and tests for all models (done except categories); `seed_db` creates the household and members
 
 ## 3. Analysis and UI
 

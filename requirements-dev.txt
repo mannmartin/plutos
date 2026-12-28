@@ -12,12 +12,18 @@ black==26.12.0
     # via -r requirements-dev.in
 build==1.6.1
     # via pip-tools
+cffi==2.1.1
+    # via cryptography
+charset-normalizer==3.5.3
+    # via pdfminer-six
 click==8.5.1
     # via
     #   black
     #   pip-tools
 coverage==7.18.1
     # via pytest-cov
+cryptography==51.0.1
+    # via pdfminer-six
 django==5.2.20
     # via
     #   -r requirements.in
@@ -83,8 +89,14 @@ pathspec==1.1.1
     # via
     #   black
     #   mypy
+pdfminer-six==20260107
+    # via pdfplumber
+pdfplumber==0.11.11
+    # via -r requirements.in
 pexpect==4.9.0
     # via ipython
+pillow==13.0.0
+    # via pdfplumber
 pip-tools==7.7.0
     # via -r requirements-dev.in
 platformdirs==4.16.0
@@ -106,11 +118,15 @@ ptyprocess==0.7.0
     # via pexpect
 pure-eval==0.2.4
     # via stack-data
+pycparser==3.12
+    # via cffi
 pygments==2.21.1
     # via
     #   ipython
     #   ipython-pygments-lexers
     #   pytest
+pypdfium2==5.16.1
+    # via pdfplumber
 pyproject-hooks==1.3.3
     # via
     #   build

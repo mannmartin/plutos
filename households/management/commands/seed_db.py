@@ -12,6 +12,8 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
+from households.models import Household, Member
+
 User = get_user_model()
 
 
@@ -35,16 +37,17 @@ class Command(BaseCommand):
 
         # Create users
         self._create_users()
+        self._create_household()
 
-        # Add more seeding methods here as you build your app
-        # self._create_budgets()
-        # self._create_transactions()
+        # Accounts and transactions come from real statements: make import
 
         self.stdout.write(self.style.SUCCESS("Database seeded successfully!"))
 
     def _clear_data(self):
         """Clear all data from the database."""
         # Be careful with this in production!
+        Household.objects.all().delete()
+        self.stdout.write(self.style.SUCCESS("  ✓ Cleared households, accounts and transactions"))
         User.objects.all().delete()
         self.stdout.write(self.style.SUCCESS("  ✓ Cleared users"))
 
@@ -90,3 +93,15 @@ class Command(BaseCommand):
                 user.set_password(password)
                 user.save()
                 self.stdout.write(self.style.SUCCESS(f"  ✓ Created user: {user_data['username']}"))
+
+    def _create_household(self):
+        """Create the household with adult members (linked to users) and a child without login."""
+        household = Household.get_default()
+        members = [("John", "john"), ("Jane", "jane"), ("Kid", None)]
+        for name, username in members:
+            user = User.objects.filter(username=username).first() if username else None
+            _, created = Member.objects.get_or_create(
+                household=household, name=name, defaults={"user": user}
+            )
+            if created:
+                self.stdout.write(self.style.SUCCESS(f"  ✓ Created member: {name}"))

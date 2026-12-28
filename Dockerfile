@@ -7,9 +7,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_ROOT_USER_ACTION=ignore
 
-# git for the devcontainer, postgresql-client for `manage.py dbshell`
+# git for the devcontainer, postgresql-client for `manage.py dbshell`,
+# gettext for `manage.py makemessages/compilemessages`
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends git postgresql-client \
+    && apt-get install -y --no-install-recommends git postgresql-client gettext \
     && rm -rf /var/lib/apt/lists/*
 
 # Match the host user's UID/GID so files created in the bind mount stay owned by the developer

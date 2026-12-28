@@ -8,6 +8,12 @@ asgiref==3.14.0
     # via django
 asttokens==3.0.2
     # via stack-data
+cffi==2.1.1
+    # via cryptography
+charset-normalizer==3.5.3
+    # via pdfminer-six
+cryptography==51.0.1
+    # via pdfminer-six
 django==5.2.20
     # via
     #   -r requirements.in
@@ -31,8 +37,14 @@ matplotlib-inline==0.2.2
     # via ipython
 parso==0.8.8
     # via jedi
+pdfminer-six==20260107
+    # via pdfplumber
+pdfplumber==0.11.11
+    # via -r requirements.in
 pexpect==4.9.0
     # via ipython
+pillow==13.0.0
+    # via pdfplumber
 prompt-toolkit==3.0.53
     # via ipython
 psutil==7.2.2
@@ -45,10 +57,14 @@ ptyprocess==0.7.0
     # via pexpect
 pure-eval==0.2.4
     # via stack-data
+pycparser==3.12
+    # via cffi
 pygments==2.21.1
     # via
     #   ipython
     #   ipython-pygments-lexers
+pypdfium2==5.16.1
+    # via pdfplumber
 sqlparse==0.6.1
     # via
     #   django
