@@ -10,56 +10,149 @@ in the admin survive. Names are created in the active language (Czech by default
 
 from django.core.management.base import BaseCommand
 from django.utils.functional import Promise
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import pgettext_lazy
 
 from households.models import Household
 from ledger.categorization import categorize
 from ledger.models import Category, CategoryKind, Condition, ConditionField, Operator, Rule
 
-OWN_ACCOUNTS = _("Own accounts")
+# Starter names have their own translation context, so "Home" does not clash with the admin's "Home"
+OWN_ACCOUNTS = pgettext_lazy("category", "Own accounts")
 
 STARTER_CATEGORIES: list[tuple[CategoryKind, Promise, list[Promise]]] = [
     (
         CategoryKind.EXPENSE,
-        _("Housing"),
-        [_("Mortgage"), _("Energy"), _("Services"), _("Internet and phone")],
+        pgettext_lazy("category", "Housing"),
+        [
+            pgettext_lazy("category", "Mortgage"),
+            pgettext_lazy("category", "Energy"),
+            pgettext_lazy("category", "Services"),
+            pgettext_lazy("category", "Internet and phone"),
+        ],
     ),
-    (CategoryKind.EXPENSE, _("Food"), [_("Groceries"), _("Restaurants and cafés")]),
-    (CategoryKind.EXPENSE, _("Transport"), [_("Fuel"), _("Public transport"), _("Car")]),
-    (CategoryKind.EXPENSE, _("Health"), [_("Pharmacy"), _("Doctors")]),
-    (CategoryKind.EXPENSE, _("Kids"), [_("School"), _("Activities")]),
-    (CategoryKind.EXPENSE, _("Shopping"), [_("Clothes"), _("Home"), _("Electronics")]),
-    (CategoryKind.EXPENSE, _("Leisure"), [_("Sport"), _("Holidays"), _("Culture")]),
-    (CategoryKind.EXPENSE, _("Subscriptions"), []),
-    (CategoryKind.EXPENSE, _("Finance"), [_("Bank fees"), _("Loans"), _("Insurance")]),
-    (CategoryKind.EXPENSE, _("Cash"), []),
-    (CategoryKind.EXPENSE, _("Gifts"), []),
-    (CategoryKind.EXPENSE, _("Other"), []),
+    (
+        CategoryKind.EXPENSE,
+        pgettext_lazy("category", "Food"),
+        [
+            pgettext_lazy("category", "Groceries"),
+            pgettext_lazy("category", "Restaurants and cafés"),
+        ],
+    ),
+    (
+        CategoryKind.EXPENSE,
+        pgettext_lazy("category", "Transport"),
+        [
+            pgettext_lazy("category", "Fuel"),
+            pgettext_lazy("category", "Public transport"),
+            pgettext_lazy("category", "Car"),
+        ],
+    ),
+    (
+        CategoryKind.EXPENSE,
+        pgettext_lazy("category", "Health"),
+        [pgettext_lazy("category", "Pharmacy"), pgettext_lazy("category", "Doctors")],
+    ),
+    (
+        CategoryKind.EXPENSE,
+        pgettext_lazy("category", "Kids"),
+        [pgettext_lazy("category", "School"), pgettext_lazy("category", "Activities")],
+    ),
+    (
+        CategoryKind.EXPENSE,
+        pgettext_lazy("category", "Shopping"),
+        [
+            pgettext_lazy("category", "Clothes"),
+            pgettext_lazy("category", "Home"),
+            pgettext_lazy("category", "Electronics"),
+        ],
+    ),
+    (
+        CategoryKind.EXPENSE,
+        pgettext_lazy("category", "Leisure"),
+        [
+            pgettext_lazy("category", "Sport"),
+            pgettext_lazy("category", "Holidays"),
+            pgettext_lazy("category", "Culture"),
+        ],
+    ),
+    (CategoryKind.EXPENSE, pgettext_lazy("category", "Subscriptions"), []),
+    (
+        CategoryKind.EXPENSE,
+        pgettext_lazy("category", "Finance"),
+        [
+            pgettext_lazy("category", "Bank fees"),
+            pgettext_lazy("category", "Loans"),
+            pgettext_lazy("category", "Insurance"),
+        ],
+    ),
+    (CategoryKind.EXPENSE, pgettext_lazy("category", "Cash"), []),
+    (CategoryKind.EXPENSE, pgettext_lazy("category", "Gifts"), []),
+    (CategoryKind.EXPENSE, pgettext_lazy("category", "Other"), []),
     (
         CategoryKind.INCOME,
-        _("Income"),
-        [_("Salary"), _("Interest"), _("Rewards and cashback"), _("Other income")],
+        pgettext_lazy("category", "Income"),
+        [
+            pgettext_lazy("category", "Salary"),
+            pgettext_lazy("category", "Interest"),
+            pgettext_lazy("category", "Rewards and cashback"),
+            pgettext_lazy("category", "Other income"),
+        ],
     ),
-    (CategoryKind.SAVINGS, _("Savings"), [_("Investments"), _("Savings accounts")]),
-    (CategoryKind.TRANSFER, _("Transfers"), [OWN_ACCOUNTS, _("Credit card repayment")]),
+    (
+        CategoryKind.SAVINGS,
+        pgettext_lazy("category", "Savings"),
+        [pgettext_lazy("category", "Investments"), pgettext_lazy("category", "Savings accounts")],
+    ),
+    (
+        CategoryKind.TRANSFER,
+        pgettext_lazy("category", "Transfers"),
+        [OWN_ACCOUNTS, pgettext_lazy("category", "Credit card repayment")],
+    ),
 ]
 
 # Rule name, (parent, child) category, transaction types as printed on the statements
 STARTER_RULES: list[tuple[Promise, tuple[Promise, Promise | None], list[str]]] = [
-    (_("Bank fees"), (_("Finance"), _("Bank fees")), ["Měsíční poplatek"]),
-    (_("Interest"), (_("Income"), _("Interest")), ["Zúčtování kladných úroků"]),
     (
-        _("Rewards and cashback"),
-        (_("Income"), _("Rewards and cashback")),
+        pgettext_lazy("category", "Bank fees"),
+        (pgettext_lazy("category", "Finance"), pgettext_lazy("category", "Bank fees")),
+        ["Měsíční poplatek"],
+    ),
+    (
+        pgettext_lazy("category", "Interest"),
+        (pgettext_lazy("category", "Income"), pgettext_lazy("category", "Interest")),
+        ["Zúčtování kladných úroků"],
+    ),
+    (
+        pgettext_lazy("category", "Rewards and cashback"),
+        (pgettext_lazy("category", "Income"), pgettext_lazy("category", "Rewards and cashback")),
         ["Odměna", "Odměny za placení", "Odměna Unity"],
     ),
-    (_("Cash withdrawals"), (_("Cash"), None), ["Výběr hotovosti"]),
-    (_("Mortgage"), (_("Housing"), _("Mortgage")), ["Splátka hypotéky"]),
-    (_("Loans"), (_("Finance"), _("Loans")), ["Splátka půjčky"]),
-    (_("Investments"), (_("Savings"), _("Investments")), ["Nákup podílových listů"]),
     (
-        _("Credit card repayment"),
-        (_("Transfers"), _("Credit card repayment")),
+        pgettext_lazy("category", "Cash withdrawals"),
+        (pgettext_lazy("category", "Cash"), None),
+        ["Výběr hotovosti"],
+    ),
+    (
+        pgettext_lazy("category", "Mortgage"),
+        (pgettext_lazy("category", "Housing"), pgettext_lazy("category", "Mortgage")),
+        ["Splátka hypotéky"],
+    ),
+    (
+        pgettext_lazy("category", "Loans"),
+        (pgettext_lazy("category", "Finance"), pgettext_lazy("category", "Loans")),
+        ["Splátka půjčky"],
+    ),
+    (
+        pgettext_lazy("category", "Investments"),
+        (pgettext_lazy("category", "Savings"), pgettext_lazy("category", "Investments")),
+        ["Nákup podílových listů"],
+    ),
+    (
+        pgettext_lazy("category", "Credit card repayment"),
+        (
+            pgettext_lazy("category", "Transfers"),
+            pgettext_lazy("category", "Credit card repayment"),
+        ),
         ["Splátka kreditní karty", "Splátka úvěru"],
     ),
 ]

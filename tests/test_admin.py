@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 from django.contrib import admin
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 
 from ledger.admin import TransactionAdmin
 from ledger.models import CategorySource, Rule, Transaction
@@ -43,6 +43,7 @@ def test_admin_is_in_czech(admin_client, transaction):
     response = admin_client.get(reverse("admin:ledger_transaction_changelist"))
     assert "transakce" in response.content.decode().lower()
     assert "Datum zaúčtování" in response.content.decode()
+    assert "Domů" in response.content.decode()  # not shadowed by the "Home" category
 
 
 def rule_form(household, category, value):
@@ -119,3 +120,79 @@ class TestCategorizationAdmin:
         )
         transaction.refresh_from_db()
         assert transaction.category == condition.rule.category
+
+
+@pytest.mark.integration
+@pytest.mark.django_db
+class TestManualCategorization:
+    changelist = reverse_lazy("admin:ledger_transaction_changelist")
+
+    def test_editing_category_in_list_marks_it_manual(self, admin_client, transaction, category):
+        response = admin_client.post(
+            self.changelist,
+            {
+                "form-TOTAL_FORMS": "1",
+                "form-INITIAL_FORMS": "1",
+                "form-0-id": transaction.pk,
+                "form-0-category": category.pk,
+                "_save": "Uložit",
+            },
+        )
+        assert response.status_code == 302
+        transaction.refresh_from_db()
+        assert (transaction.category, transaction.category_source) == (
+            category,
+            CategorySource.MANUAL,
+        )
+
+    def test_set_category_asks_then_sets(self, admin_client, transaction_factory, category):
+        transactions = transaction_factory.create_batch(
+            2, statement__account__household=category.household
+        )
+        selected = {"action": "set_category", "_selected_action": [t.pk for t in transactions]}
+
+        confirm = admin_client.post(self.changelist, selected)
+        assert confirm.status_code == 200
+        assert "Kategorie 2 transakcí bude nastavena ručně" in confirm.content.decode()
+
+        admin_client.post(self.changelist, {**selected, "apply": "1", "category": category.pk})
+        assert {(t.category_id, t.category_source) for t in Transaction.objects.all()} == {
+            (category.pk, CategorySource.MANUAL)
+        }
+
+    def test_reset_to_rules(self, admin_client, condition, transaction_factory, category_factory):
+        household = condition.rule.household
+        transaction = transaction_factory(
+            statement__account__household=household,
+            counterparty_name="Albert",
+            category=category_factory(household=household),
+            category_source=CategorySource.MANUAL,
+        )
+        admin_client.post(
+            self.changelist, {"action": "reset_to_rules", "_selected_action": [transaction.pk]}
+        )
+        transaction.refresh_from_db()
+        assert (transaction.rule, transaction.category_source) == (condition.rule, "rule")
+
+    def test_create_rule_from_transaction(self, admin_client, transaction_factory, category):
+        transaction = transaction_factory(
+            statement__account__household=category.household,
+            counterparty_name="STRAVA.COM",
+            category=category,
+        )
+        changelist = admin_client.get(self.changelist).content.decode()
+        add_url = reverse("admin:ledger_rule_add") + f"?from_transaction={transaction.pk}"
+        assert add_url.replace("&", "&amp;") in changelist
+
+        form = admin_client.get(add_url).content.decode()
+        assert 'name="name" value="STRAVA.COM"' in form
+        assert 'name="conditions-0-value"' in form
+        assert "STRAVA.COM</textarea>" in form
+        assert f'<option value="{category.pk}" selected>' in form
+
+    @pytest.mark.parametrize("value, expected", [("yes", 1), ("no", 1), ("", 2)])
+    def test_categorized_filter(self, admin_client, transaction_factory, category, value, expected):
+        transaction_factory(statement__account__household=category.household, category=category)
+        transaction_factory(statement__account__household=category.household)
+        response = admin_client.get(self.changelist, {"categorized": value} if value else {})
+        assert response.context["cl"].result_count == expected

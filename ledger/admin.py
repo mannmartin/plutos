@@ -1,15 +1,31 @@
+from urllib.parse import urlencode
+
 from django import forms
 from django.contrib import admin, messages
+from django.contrib.admin import helpers
 from django.db import models
 from django.db.models import Count, QuerySet
 from django.http import HttpRequest
+from django.template.response import TemplateResponse
+from django.urls import reverse
+from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 
 from households.models import Household
 
 from .categorization import apply_plan, plan_categories
-from .models import Account, Category, CategorySource, Condition, Rule, Statement, Transaction
+from .models import (
+    Account,
+    Category,
+    CategorySource,
+    Condition,
+    ConditionField,
+    Operator,
+    Rule,
+    Statement,
+    Transaction,
+)
 
 CONFLICT_EXAMPLES = 5
 
@@ -63,6 +79,38 @@ def recategorize(
             )
             % {"count": count},
         )
+
+
+def condition_for(transaction: Transaction) -> dict[str, str]:
+    """A starting condition for a new rule that matches this transaction."""
+    if transaction.counterparty_name:
+        field, operator, value = (
+            ConditionField.COUNTERPARTY_NAME,
+            Operator.CONTAINS,
+            transaction.counterparty_name,
+        )
+    elif transaction.counterparty_account:
+        field, operator, value = (
+            ConditionField.COUNTERPARTY_ACCOUNT,
+            Operator.EQUALS,
+            transaction.counterparty_account,
+        )
+    else:
+        field, operator, value = (
+            ConditionField.TRANSACTION_TYPE,
+            Operator.EQUALS,
+            transaction.transaction_type,
+        )
+    return {"field": field, "operator": operator, "value": value}
+
+
+class CategoryListFilter(admin.RelatedFieldListFilter):
+    """Category filter that loads the parent names in the same query."""
+
+    def field_choices(self, field, request, model_admin):
+        return [
+            (category.pk, str(category)) for category in Category.objects.select_related("parent")
+        ]
 
 
 class HouseholdModelAdmin(admin.ModelAdmin):
@@ -125,7 +173,7 @@ class ConditionInline(admin.TabularInline):
 class RuleAdmin(HouseholdModelAdmin):
     list_display = ["name", "category", "logic", "enabled", "transaction_count"]
     list_editable = ["enabled"]
-    list_filter = ["enabled", "category"]
+    list_filter = ["enabled", ("category", CategoryListFilter)]
     search_fields = ["name", "conditions__value"]
     list_select_related = ["category", "category__parent"]
     inlines = [ConditionInline]
@@ -141,6 +189,28 @@ class RuleAdmin(HouseholdModelAdmin):
         if db_field.name == "category":
             kwargs["queryset"] = Category.objects.select_related("parent")
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+    def source_transaction(self, request) -> Transaction | None:
+        """The transaction a new rule is created from (``?from_transaction=<pk>``)."""
+        pk = request.GET.get("from_transaction", "")
+        return Transaction.objects.filter(pk=pk).first() if pk.isdigit() else None
+
+    def get_changeform_initial_data(self, request):
+        initial = super().get_changeform_initial_data(request)
+        transaction = self.source_transaction(request)
+        if transaction is not None:
+            initial["household"] = str(transaction.household_id)
+            initial["name"] = transaction.counterparty_name or transaction.transaction_type
+            if transaction.category_id:
+                initial["category"] = str(transaction.category_id)
+        return initial
+
+    def get_formset_kwargs(self, request, obj, inline, prefix):
+        kwargs = super().get_formset_kwargs(request, obj, inline, prefix)
+        transaction = self.source_transaction(request)
+        if request.method == "GET" and transaction is not None:
+            kwargs["initial"] = [condition_for(transaction)]
+        return kwargs
 
     # Rules are re-applied after every change; conditions are saved with the related objects.
     def save_related(self, request, form, formsets, change):
@@ -158,6 +228,32 @@ class RuleAdmin(HouseholdModelAdmin):
             recategorize(request, household)
 
 
+class CategorizedFilter(admin.SimpleListFilter):
+    title = _("categorised")
+    parameter_name = "categorized"
+
+    def lookups(self, request, model_admin):
+        return [("yes", _("Yes")), ("no", _("No"))]
+
+    def queryset(self, request, queryset):
+        if self.value() == "yes":
+            return queryset.filter(category__isnull=False)
+        if self.value() == "no":
+            return queryset.filter(category__isnull=True)
+        return queryset
+
+
+class SetCategoryForm(forms.Form):
+    def __init__(self, data, transactions: QuerySet[Transaction]):
+        super().__init__(data)
+        self.fields["category"] = forms.ModelChoiceField(
+            Category.objects.filter(household__transactions__in=transactions)
+            .distinct()
+            .select_related("parent"),
+            label=_("category"),
+        )
+
+
 @admin.register(Transaction)
 class TransactionAdmin(admin.ModelAdmin):
     list_display = [
@@ -168,9 +264,20 @@ class TransactionAdmin(admin.ModelAdmin):
         "amount",
         "fee",
         "category",
+        "rule_link",
         "member",
     ]
-    list_filter = ["account", "category_source", "category", "transaction_type", "member"]
+    list_editable = ["category"]
+    list_per_page = 50
+    list_filter = [
+        CategorizedFilter,
+        "category_source",
+        "category__kind",
+        ("category", CategoryListFilter),
+        "account",
+        "transaction_type",
+        "member",
+    ]
     search_fields = [
         "counterparty_name",
         "counterparty_account",
@@ -178,7 +285,7 @@ class TransactionAdmin(admin.ModelAdmin):
         "variable_symbol",
     ]
     date_hierarchy = "booking_date"
-    list_select_related = ["account", "category", "category__parent"]
+    list_select_related = ["account", "category", "category__parent", "rule"]
     readonly_fields = [
         "household",
         "account",
@@ -188,18 +295,75 @@ class TransactionAdmin(admin.ModelAdmin):
         "category_source",
         "rule",
     ]
-    actions = ["apply_rules", "apply_rules_overwriting_manual"]
+    actions = [
+        "set_category",
+        "reset_to_rules",
+        "apply_rules",
+        "apply_rules_overwriting_manual",
+    ]
 
     def formfield_for_foreignkey(self, db_field, request, **kwargs):
         if db_field.name == "category":
             kwargs["queryset"] = Category.objects.select_related("parent")
-        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+        formfield = super().formfield_for_foreignkey(db_field, request, **kwargs)
+        if db_field.name == "category" and formfield is not None:
+            # Evaluate the choices once, not for every row of the editable list
+            formfield.choices = list(formfield.choices)  # type: ignore[arg-type]
+        return formfield
 
     def save_model(self, request, obj, form, change):
         if "category" in form.changed_data:
             obj.category_source = CategorySource.MANUAL if obj.category else ""
             obj.rule = None
         super().save_model(request, obj, form, change)
+
+    @admin.display(description=_("rule"), ordering="rule__name")
+    def rule_link(self, transaction: Transaction) -> str:
+        if transaction.rule is not None:
+            url = reverse("admin:ledger_rule_change", args=[transaction.rule.pk])
+            return format_html('<a href="{}">{}</a>', url, transaction.rule.name)
+        if transaction.category_source == CategorySource.TRANSFER:
+            return str(transaction.get_category_source_display())
+        url = (
+            reverse("admin:ledger_rule_add") + "?" + urlencode({"from_transaction": transaction.pk})
+        )
+        return format_html('<a href="{}">{}</a>', url, _("+ create rule"))
+
+    @admin.action(description=_("Set category"))
+    def set_category(self, request: HttpRequest, queryset: QuerySet[Transaction]):
+        form = SetCategoryForm(request.POST if "apply" in request.POST else None, queryset)
+        if form.is_valid():
+            count = queryset.update(
+                category=form.cleaned_data["category"],
+                category_source=CategorySource.MANUAL,
+                rule=None,
+            )
+            messages.success(
+                request,
+                ngettext(
+                    "Category set for %(count)d transaction.",
+                    "Category set for %(count)d transactions.",
+                    count,
+                )
+                % {"count": count},
+            )
+            return None
+        context = {
+            **self.admin_site.each_context(request),
+            "title": _("Set category"),
+            "opts": self.model._meta,
+            "form": form,
+            "transactions": queryset,
+            "action_checkbox_name": helpers.ACTION_CHECKBOX_NAME,
+        }
+        return TemplateResponse(request, "admin/ledger/transaction/set_category.html", context)
+
+    @admin.action(description=_("Reset manual categories to rules"))
+    def reset_to_rules(self, request: HttpRequest, queryset: QuerySet[Transaction]) -> None:
+        queryset.filter(category_source=CategorySource.MANUAL).update(
+            category=None, category_source="", rule=None
+        )
+        self.apply_rules(request, queryset)
 
     @admin.action(description=_("Apply rules"))
     def apply_rules(self, request: HttpRequest, queryset: QuerySet[Transaction]) -> None:

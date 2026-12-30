@@ -43,9 +43,9 @@ features are actually needed along the way. Anything not required for that is de
       condition, stop on conflicting rules, manual categories kept unless confirmed, date ranges
       (`make categories`, `make categorize`, `make uncategorized`)
 - [ ] Write merchant rules for the most frequent counterparties (starter set covers 224 of 1,474)
-- [ ] Manual categorization in the admin (step 3): category editable in the list, filters,
-      "create rule from this transaction"
-- [ ] Django admin for all models (done for households, accounts, statements, transactions, categories, rules)
+- [x] Manual categorization in the admin (step 3): category editable in the list, bulk
+      "Set category", "Reset manual categories to rules", filters, "+ create rule" from a transaction
+- [x] Django admin for all models
 - [x] Factories and tests for all models; `seed_db` creates the household and members
 
 ## 3. Analysis and UI

@@ -74,6 +74,15 @@ A transaction gets its category in this order:
 
 Rules are applied automatically after each import and whenever a rule is saved or deleted.
 
+In the admin's transaction list you can:
+
+- change the category directly in the list (it becomes a manual category);
+- select transactions and use **Set category** for several at once, e.g. a holiday;
+- use **Reset manual categories to rules** to undo manual categories;
+- follow the **rule** column to the rule that set a category, or to **+ create rule**, which opens
+  a new rule prefilled from that transaction;
+- filter by "categorised", category source, kind and category.
+
 Run `make help` for all targets. Set `PLUTOS_PORT` to use a different host port than 8000.
 
 ### Dev Container (optional)
