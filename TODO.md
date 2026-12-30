@@ -52,8 +52,12 @@ features are actually needed along the way. Anything not required for that is de
 
 MVP:
 
-- [ ] 2026 reports: monthly spending by category, income vs. expenses, per-member spending
-- [ ] Report views on top of the Django admin (no separate frontend yet)
+- [x] Drill-down analysis page (step 4): income, expenses, savings and left over → categories →
+      subcategories → transactions, predefined time ranges, change vs. previous period, share,
+      monthly average, monthly trend
+- [x] Essential expense categories: minimum income needed and what could be saved
+- [ ] Mark the essential categories in the admin
+- [ ] Per-member spending (needs members on transactions or the account owner; deferred, see step 4 decisions)
 
 Deferred until the 2026 analysis shows they are needed:
 
@@ -87,3 +91,17 @@ Deferred until the 2026 analysis shows they are needed:
 - **When:** automatically after import and rule changes, plus `make categorize` for a date range.
 - **Own account transfers:** detected automatically by account number, before the rules.
 - **Starter set:** category tree plus rules for the banks' transaction types.
+
+## Decisions (2026-12-28, step 4)
+
+- **Where:** a page of its own at `/` (login through the admin), not inside the admin.
+- **Shape:** columns opening to the right (Finder style); stacked on phones.
+- **Top numbers:** income, expenses, savings and left over (income − expenses − savings).
+- **Uncategorised:** a separate number, not included in the totals; it lists its transactions.
+- **Time ranges:** month and year with arrows, last 3 / 12 months, all time, custom from–to.
+- **Extras:** transactions at the deepest level, monthly trend, change vs. previous period,
+  share of parent, monthly average.
+- **Filter:** none for now (whole household).
+- **Refunds:** by sign: money in is income, money out is an expense, whatever the category kind.
+- **Essential expenses:** a flag on expense categories, inherited by subcategories. The analysis
+  shows essential expenses (minimum income needed) and income − essential ("could be saved").

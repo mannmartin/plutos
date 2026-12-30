@@ -83,6 +83,25 @@ In the admin's transaction list you can:
   a new rule prefilled from that transaction;
 - filter by "categorised", category source, kind and category.
 
+### Analysis
+
+Open http://localhost:8000/ (sign in with your admin account). The first column shows income,
+expenses, savings and what is left over for the selected time range; click a number to open its
+categories in the next column, then a subcategory, down to the transactions themselves. Each
+transaction links to the admin, where its category can be fixed.
+
+- **Time ranges:** month or year (step with ‹ ›), last 3 or 12 months, all time, or custom dates.
+  The opened path is kept when the range changes, and the URL can be bookmarked.
+- **Counting:** a transaction counts by the sign of amount + fee, so a refund in an expense
+  category is income. Savings categories are summed separately, own account transfers are left
+  out, and uncategorised transactions are shown apart from the totals.
+- **Extras:** share of the parent, change against the previous period of the same length,
+  monthly average (ranges over 1.5 months) and a monthly trend of the selected item.
+- **Essential expenses:** tick **essential** for expense categories that have to be paid every
+  year (in the admin's category list; subcategories inherit it). The page then shows the essential
+  expenses, i.e. the minimum income needed, and what **could be saved**: income minus essential
+  expenses. Essential categories carry a badge in the expense columns.
+
 Run `make help` for all targets. Set `PLUTOS_PORT` to use a different host port than 8000.
 
 ### Dev Container (optional)

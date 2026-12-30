@@ -196,3 +196,26 @@ class TestManualCategorization:
         transaction_factory(statement__account__household=category.household)
         response = admin_client.get(self.changelist, {"categorized": value} if value else {})
         assert response.context["cl"].result_count == expected
+
+
+@pytest.mark.integration
+@pytest.mark.django_db
+def test_categories_can_be_marked_essential_in_the_list(admin_client, category_factory):
+    housing = category_factory(name="Bydlení")
+    energy = category_factory(household=housing.household, parent=housing, name="Energie")
+    url = reverse("admin:ledger_category_changelist")
+    data = {
+        "form-TOTAL_FORMS": "2",
+        "form-INITIAL_FORMS": "2",
+        "form-0-id": str(housing.pk),
+        "form-0-essential": "on",
+        "form-1-id": str(energy.pk),
+        "_save": "Uložit",
+    }
+
+    response = admin_client.post(url, data)
+
+    assert response.status_code == 302
+    housing.refresh_from_db()
+    energy.refresh_from_db()
+    assert (housing.essential, energy.essential, energy.is_essential) == (True, False, True)

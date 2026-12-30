@@ -1,0 +1,131 @@
+{% extends "analysis/base.html" %}
+{% load i18n analysis %}
+
+{% block title %}{{ report.period.label }} · Plutos{% endblock %}
+
+{% block content %}
+<nav class="ranges" aria-label="{% translate 'Time range' %}">
+  <span class="stepper{% if month.active %} active{% endif %}">
+    <a href="{{ month.previous }}" aria-label="{% translate 'Previous month' %}">‹</a>
+    <a href="{{ month.url }}">{{ month.label }}</a>
+    <a href="{{ month.next }}" aria-label="{% translate 'Next month' %}">›</a>
+  </span>
+  <span class="stepper{% if year.active %} active{% endif %}">
+    <a href="{{ year.previous }}" aria-label="{% translate 'Previous year' %}">‹</a>
+    <a href="{{ year.url }}">{{ year.label }}</a>
+    <a href="{{ year.next }}" aria-label="{% translate 'Next year' %}">›</a>
+  </span>
+  {% for label, url, active in presets %}
+    <a class="preset{% if active %} active{% endif %}" href="{{ url }}">{{ label }}</a>
+  {% endfor %}
+  <form class="custom{% if report.period.kind == 'custom' %} active{% endif %}" method="get">
+    <input type="hidden" name="range" value="custom">
+    {% if report.path %}<input type="hidden" name="path" value="{{ report.path|join:'/' }}">{% endif %}
+    <label>{% translate "From" %} <input type="date" name="from" value="{{ report.period.start|date:'Y-m-d' }}" required></label>
+    <label>{% translate "To" %} <input type="date" name="to" value="{{ report.period.end|date:'Y-m-d' }}" required></label>
+    <button type="submit">{% translate "Show" %}</button>
+  </form>
+</nav>
+
+<h1>{{ report.period.label }} <small>{{ report.period.dates }}</small></h1>
+
+<div class="strip" id="strip">
+  <section class="column tiles">
+    {% for item in report.tiles %}
+      <a class="tile {{ item.bucket }}{% if item.selected %} selected{% endif %}" href="{{ item.url }}">
+        <span class="name">{{ item.label }}</span>
+        <span class="amount">{{ item.value|czk }}</span>
+        {% include "analysis/_meta.html" with share_of_income=True %}
+      </a>
+    {% endfor %}
+    <div class="tile left_over">
+      <span class="name">{{ report.left_over.label }}</span>
+      <span class="amount">{{ report.left_over.value|czk }}</span>
+      {% with item=report.left_over %}{% include "analysis/_meta.html" %}{% endwith %}
+    </div>
+    {% with item=report.essential %}
+      <a class="tile essential{% if item.selected %} selected{% endif %}" href="{{ item.url }}">
+        <span class="name">{{ item.label }}</span>
+        <span class="amount">{{ item.value|czk }}</span>
+        {% include "analysis/_meta.html" with share_of_income=True %}
+        <span class="hint">{% translate "The minimum income needed" %}</span>
+      </a>
+    {% endwith %}
+    {% with item=report.can_save %}
+      <div class="tile can_save">
+        <span class="name">{{ item.label }}</span>
+        <span class="amount">{{ item.value|czk }}</span>
+        {% include "analysis/_meta.html" with share_of_income=True %}
+        <span class="hint">{% translate "Income minus essential expenses" %}</span>
+      </div>
+    {% endwith %}
+    {% if report.uncategorized.count %}
+      <a class="tile uncategorized{% if report.uncategorized.selected %} selected{% endif %}" href="{{ report.uncategorized.url }}">
+        <span class="name">⚠ {{ report.uncategorized.label }}</span>
+        <span class="amount">{% blocktranslate count counter=report.uncategorized.count %}{{ counter }} transaction{% plural %}{{ counter }} transactions{% endblocktranslate %}</span>
+        <span class="meta"><span>+{{ report.uncategorized_in|czk }}</span><span>−{{ report.uncategorized_out|czk }}</span></span>
+        <span class="hint">{% translate "Not included in the numbers above" %}</span>
+      </a>
+    {% endif %}
+  </section>
+
+  {% for column in report.columns %}
+    <section class="column">
+      <h2>{{ column.title }}</h2>
+      {% for item in column.items %}
+        <a class="row {{ item.bucket }}{% if item.selected %} selected{% endif %}" href="{{ item.url }}">
+          <span class="line"><span class="name">{{ item.label }}{% if item.essential %} <span class="badge">{% translate "essential" context "badge" %}</span>{% endif %}</span><span class="amount">{{ item.value|czk }}</span></span>
+          <span class="bar"><span style="width: {{ item.width|stringformat:'.1f' }}%"></span></span>
+          {% include "analysis/_meta.html" with parent=column.title %}
+        </a>
+      {% endfor %}
+    </section>
+  {% endfor %}
+
+  {% if report.transactions %}
+    <section class="column transactions">
+      <h2>{{ report.transactions.title }}</h2>
+      <ul>
+        {% for transaction in report.transactions.rows %}
+          <li><a href="{% url 'admin:ledger_transaction_change' transaction.pk %}">
+            <span class="date">{{ transaction.booking_date|date:"j. n. y" }}</span>
+            <span class="who">{{ transaction.counterparty_name|default:transaction.transaction_type }}</span>
+            <span class="amount">{{ transaction.total|czk:2 }}</span>
+          </a></li>
+        {% endfor %}
+      </ul>
+      <p class="more">
+        {% if report.transactions.count > report.transactions.rows|length %}
+          {% blocktranslate with shown=report.transactions.rows|length count counter=report.transactions.count %}Showing {{ shown }} of {{ counter }} transaction.{% plural %}Showing {{ shown }} of {{ counter }} transactions.{% endblocktranslate %}
+        {% endif %}
+        <a href="{{ report.transactions.admin_url }}">{% translate "Open in the administration" %}</a>
+      </p>
+    </section>
+  {% endif %}
+</div>
+
+<section class="trend">
+  <h2>{% blocktranslate with title=report.trend.title %}Monthly trend: {{ title }}{% endblocktranslate %}</h2>
+  {% if report.trend.series|length > 1 %}
+    <p class="legend">{% for label, bucket in report.trend.series %}<span class="{{ bucket }}"><i></i>{{ label }}</span>{% endfor %}</p>
+  {% endif %}
+  <div class="bars" role="img" aria-label="{% translate 'Monthly trend' %}">
+    {% for bar in report.trend.bars %}
+      <div class="month{% if bar.in_period %} in-period{% endif %}">
+        <div class="plot">
+          {% for value, height, bucket in bar.values %}
+            <span class="b {{ bucket }}" style="height: {{ height|stringformat:'.1f' }}%" title="{{ bar.label }}: {{ value|czk }}"></span>
+          {% endfor %}
+        </div>
+        <span class="label">{{ bar.label }}</span>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<script>
+  // Keep the most recently opened column in view
+  const strip = document.getElementById("strip");
+  strip.scrollLeft = strip.scrollWidth;
+</script>
+{% endblock %}

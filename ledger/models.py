@@ -108,6 +108,15 @@ class Category(models.Model):
         default=False,
         help_text=_("Assigned automatically to transfers between the household's own accounts."),
     )
+    essential = models.BooleanField(
+        _("essential"),
+        default=False,
+        help_text=_(
+            "Expenses that have to be paid every year, such as housing, energy, groceries or "
+            "insurance. Their sum is the minimum income the household needs. Subcategories of "
+            "an essential category are essential too."
+        ),
+    )
 
     class Meta:
         verbose_name = _("category")
@@ -135,7 +144,14 @@ class Category(models.Model):
     def __str__(self) -> str:
         return f"{self.parent} › {self.name}" if self.parent_id else self.name
 
+    @property
+    def is_essential(self) -> bool:
+        """Essential itself or through one of its ancestors."""
+        return self.essential or (self.parent is not None and self.parent.is_essential)
+
     def clean(self) -> None:
+        if self.essential and self.kind != CategoryKind.EXPENSE:
+            raise ValidationError({"essential": _("Only expense categories can be essential.")})
         if self.parent is None:
             return
         if self.parent.household_id != self.household_id:

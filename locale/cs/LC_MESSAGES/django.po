@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 13:11+0100\n"
+"POT-Creation-Date: 2026-12-30 13:12+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,17 +17,190 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=4; plural=(n == 1 && n % 1 == 0) ? 0 : (n >= 2 && n <= 4 && n % 1 == 0) ? 1: (n % 1 != 0 ) ? 2 : 3;\n"
 
+#: analysis/apps.py:8
+msgid "Analysis"
+msgstr "Analýza"
+
+#: analysis/periods.py:72 analysis/views.py:44
+msgid "Last 3 months"
+msgstr "Poslední 3 měsíce"
+
+#: analysis/periods.py:74 analysis/views.py:45
+msgid "Last 12 months"
+msgstr "Posledních 12 měsíců"
+
+#: analysis/periods.py:76 analysis/views.py:47
+msgid "All time"
+msgstr "Celé období"
+
+#: analysis/report.py:269 analysis/report.py:416
+msgid "Income"
+msgstr "Příjmy"
+
+#: analysis/report.py:270 analysis/report.py:417
+msgid "Expenses"
+msgstr "Výdaje"
+
+#: analysis/report.py:271
+msgid "Savings"
+msgstr "Spoření"
+
+#: analysis/report.py:272 analysis/report.py:420
+msgid "Essential expenses"
+msgstr "Nezbytné výdaje"
+
+#: analysis/report.py:273
+msgid "Uncategorised"
+msgstr "Nezařazeno"
+
+#: analysis/report.py:276
+msgid "Without subcategory"
+msgstr "Bez podkategorie"
+
+#: analysis/report.py:311
+msgid "Left over"
+msgstr "Zbývá"
+
+#: analysis/report.py:319
+msgid "Could be saved"
+msgstr "Lze ušetřit"
+
+#: analysis/report.py:414
+msgid "Income and expenses"
+msgstr "Příjmy a výdaje"
+
+#: analysis/templates/analysis/_meta.html:3
+#, python-format
+msgid "%(share)s of income"
+msgstr "%(share)s příjmů"
+
+#: analysis/templates/analysis/_meta.html:4
+#, python-format
+msgid "Share of %(parent)s"
+msgstr "Podíl z: %(parent)s"
+
+#: analysis/templates/analysis/_meta.html:6
+msgid "new"
+msgstr "nové"
+
+#: analysis/templates/analysis/_meta.html:7
+#: analysis/templates/analysis/_meta.html:8
+msgid "Previous period"
+msgstr "Předchozí období"
+
+#: analysis/templates/analysis/_meta.html:7
+#, python-format
+msgid "%(change)s vs previous"
+msgstr "%(change)s oproti předchozímu"
+
+#: analysis/templates/analysis/_meta.html:9
+#, python-format
+msgid "%(average)s a month"
+msgstr "%(average)s měsíčně"
+
+#: analysis/templates/analysis/base.html:14
+msgid "Transactions"
+msgstr "Transakce"
+
+#: analysis/templates/analysis/base.html:15
+msgid "Rules"
+msgstr "Pravidla"
+
+#: analysis/templates/analysis/base.html:16
+msgid "Administration"
+msgstr "Správa"
+
+#: analysis/templates/analysis/overview.html:7
+msgid "Time range"
+msgstr "Období"
+
+#: analysis/templates/analysis/overview.html:9
+msgid "Previous month"
+msgstr "Předchozí měsíc"
+
+#: analysis/templates/analysis/overview.html:11
+msgid "Next month"
+msgstr "Další měsíc"
+
+#: analysis/templates/analysis/overview.html:14
+msgid "Previous year"
+msgstr "Předchozí rok"
+
+#: analysis/templates/analysis/overview.html:16
+msgid "Next year"
+msgstr "Další rok"
+
+#: analysis/templates/analysis/overview.html:24
+msgid "From"
+msgstr "Od"
+
+#: analysis/templates/analysis/overview.html:25
+msgid "To"
+msgstr "Do"
+
+#: analysis/templates/analysis/overview.html:26
+msgid "Show"
+msgstr "Zobrazit"
+
+#: analysis/templates/analysis/overview.html:51
+msgid "The minimum income needed"
+msgstr "Minimální potřebný příjem"
+
+#: analysis/templates/analysis/overview.html:59
+msgid "Income minus essential expenses"
+msgstr "Příjmy minus nezbytné výdaje"
+
+#: analysis/templates/analysis/overview.html:65
+#, python-format
+msgid "%(counter)s transaction"
+msgid_plural "%(counter)s transactions"
+msgstr[0] "%(counter)s transakce"
+msgstr[1] "%(counter)s transakce"
+msgstr[2] "%(counter)s transakce"
+msgstr[3] "%(counter)s transakcí"
+
+#: analysis/templates/analysis/overview.html:67
+msgid "Not included in the numbers above"
+msgstr "Nezapočteno do čísel výše"
+
+#: analysis/templates/analysis/overview.html:77
+msgctxt "badge"
+msgid "essential"
+msgstr "nezbytné"
+
+#: analysis/templates/analysis/overview.html:99
+#, python-format
+msgid "Showing %(shown)s of %(counter)s transaction."
+msgid_plural "Showing %(shown)s of %(counter)s transactions."
+msgstr[0] "Zobrazeno %(shown)s z %(counter)s transakce."
+msgstr[1] "Zobrazeno %(shown)s z %(counter)s transakcí."
+msgstr[2] "Zobrazeno %(shown)s z %(counter)s transakce."
+msgstr[3] "Zobrazeno %(shown)s z %(counter)s transakcí."
+
+#: analysis/templates/analysis/overview.html:101
+msgid "Open in the administration"
+msgstr "Otevřít v administraci"
+
+#: analysis/templates/analysis/overview.html:108
+#, python-format
+msgid "Monthly trend: %(title)s"
+msgstr "Vývoj po měsících: %(title)s"
+
+#: analysis/templates/analysis/overview.html:112
+msgid "Monthly trend"
+msgstr "Vývoj po měsících"
+
 #: households/apps.py:8
 msgid "Households"
 msgstr "Domácnosti"
 
 #: households/models.py:9 households/models.py:33 ledger/models.py:25
-#: ledger/models.py:98 ledger/models.py:162
+#: ledger/models.py:98 ledger/models.py:178
 msgid "name"
 msgstr "název"
 
 #: households/models.py:12 households/models.py:31 ledger/models.py:21
-#: ledger/models.py:88 ledger/models.py:160 ledger/models.py:255
+#: ledger/models.py:88 ledger/models.py:176 ledger/models.py:271
 msgid "household"
 msgstr "domácnost"
 
@@ -43,7 +216,7 @@ msgstr "Domácnost"
 msgid "user"
 msgstr "uživatel"
 
-#: households/models.py:44 ledger/models.py:287
+#: households/models.py:44 ledger/models.py:303
 msgid "member"
 msgstr "člen"
 
@@ -51,7 +224,7 @@ msgstr "člen"
 msgid "members"
 msgstr "členové"
 
-#: ledger/admin.py:47
+#: ledger/admin.py:48
 #, python-format
 msgid ""
 "%(count)d transaction matches more than one rule, so no categories were "
@@ -72,7 +245,7 @@ msgstr[3] ""
 "%(count)d transakcí odpovídá více pravidlům, proto se žádné kategorie "
 "nezměnily. Upřesněte pravidla: %(examples)s"
 
-#: ledger/admin.py:61
+#: ledger/admin.py:62
 #, python-format
 msgid "Category updated for %(count)d transaction."
 msgid_plural "Categories updated for %(count)d transactions."
@@ -81,7 +254,7 @@ msgstr[1] "Kategorie aktualizovány u %(count)d transakcí."
 msgstr[2] "Kategorie aktualizovány u %(count)d transakcí."
 msgstr[3] "Kategorie aktualizovány u %(count)d transakcí."
 
-#: ledger/admin.py:72
+#: ledger/admin.py:73
 #, python-format
 msgid ""
 "%(count)d manually categorised transaction matches a rule with another "
@@ -108,42 +281,46 @@ msgstr[3] ""
 "byly ponechány. Chcete-li je nahradit, použijte akci „Použít pravidla a "
 "přepsat ruční kategorie“."
 
-#: ledger/admin.py:156 ledger/admin.py:184 ledger/models.py:311
+#: ledger/admin.py:165 ledger/admin.py:197 ledger/models.py:327
 msgid "transactions"
 msgstr "transakce"
 
-#: ledger/admin.py:232
+#: ledger/admin.py:169
+msgid "counts as essential"
+msgstr "počítá se jako nezbytná"
+
+#: ledger/admin.py:245
 msgid "categorised"
 msgstr "zařazeno"
 
-#: ledger/admin.py:236
+#: ledger/admin.py:249
 msgid "Yes"
 msgstr "Ano"
 
-#: ledger/admin.py:236
+#: ledger/admin.py:249
 msgid "No"
 msgstr "Ne"
 
-#: ledger/admin.py:253 ledger/models.py:113 ledger/models.py:164
-#: ledger/models.py:295
+#: ledger/admin.py:266 ledger/models.py:122 ledger/models.py:180
+#: ledger/models.py:311
 msgid "category"
 msgstr "kategorie"
 
-#: ledger/admin.py:320 ledger/models.py:170 ledger/models.py:205
-#: ledger/models.py:243 ledger/models.py:306
+#: ledger/admin.py:333 ledger/models.py:186 ledger/models.py:221
+#: ledger/models.py:259 ledger/models.py:322
 msgid "rule"
 msgstr "pravidlo"
 
-#: ledger/admin.py:330
+#: ledger/admin.py:343
 msgid "+ create rule"
 msgstr "+ vytvořit pravidlo"
 
-#: ledger/admin.py:332 ledger/admin.py:353
+#: ledger/admin.py:345 ledger/admin.py:366
 #: ledger/templates/admin/ledger/transaction/set_category.html:40
 msgid "Set category"
 msgstr "Nastavit kategorii"
 
-#: ledger/admin.py:344
+#: ledger/admin.py:357
 #, python-format
 msgid "Category set for %(count)d transaction."
 msgid_plural "Category set for %(count)d transactions."
@@ -152,15 +329,15 @@ msgstr[1] "Kategorie nastavena u %(count)d transakcí."
 msgstr[2] "Kategorie nastavena u %(count)d transakcí."
 msgstr[3] "Kategorie nastavena u %(count)d transakcí."
 
-#: ledger/admin.py:361
+#: ledger/admin.py:374
 msgid "Reset manual categories to rules"
 msgstr "Vrátit ruční kategorie pravidlům"
 
-#: ledger/admin.py:368
+#: ledger/admin.py:381
 msgid "Apply rules"
 msgstr "Použít pravidla"
 
-#: ledger/admin.py:373
+#: ledger/admin.py:386
 msgid "Apply rules and overwrite manual categories"
 msgstr "Použít pravidla a přepsat ruční kategorie"
 
@@ -454,8 +631,8 @@ msgstr "číslo účtu"
 msgid "owner"
 msgstr "vlastník"
 
-#: ledger/models.py:37 ledger/models.py:52 ledger/models.py:189
-#: ledger/models.py:258
+#: ledger/models.py:37 ledger/models.py:52 ledger/models.py:205
+#: ledger/models.py:274
 msgid "account"
 msgstr "účet"
 
@@ -495,7 +672,7 @@ msgstr "SHA-256"
 msgid "imported at"
 msgstr "importováno"
 
-#: ledger/models.py:64 ledger/models.py:264
+#: ledger/models.py:64 ledger/models.py:280
 msgid "statement"
 msgstr "výpis"
 
@@ -540,111 +717,129 @@ msgid ""
 "Assigned automatically to transfers between the household's own accounts."
 msgstr "Automaticky se přiřazuje převodům mezi vlastními účty domácnosti."
 
-#: ledger/models.py:114
+#: ledger/models.py:112
+msgid "essential"
+msgstr "nezbytná"
+
+#: ledger/models.py:115
+msgid ""
+"Expenses that have to be paid every year, such as housing, energy, groceries"
+" or insurance. Their sum is the minimum income the household needs. "
+"Subcategories of an essential category are essential too."
+msgstr ""
+"Výdaje, které je nutné platit každý rok, např. bydlení, energie, potraviny "
+"nebo pojištění. Jejich součet je minimální příjem, který domácnost "
+"potřebuje. Podkategorie nezbytné kategorie jsou nezbytné také."
+
+#: ledger/models.py:123
 msgid "categories"
 msgstr "kategorie"
 
-#: ledger/models.py:131
+#: ledger/models.py:140
 msgid "Only one category can hold own account transfers."
 msgstr "Převody mezi vlastními účty může mít jen jedna kategorie."
 
-#: ledger/models.py:142
+#: ledger/models.py:154
+msgid "Only expense categories can be essential."
+msgstr "Pouze kategorie výdajů mohou být nezbytné."
+
+#: ledger/models.py:158
 msgid "The parent belongs to another household."
 msgstr "Nadřazená kategorie patří jiné domácnosti."
 
-#: ledger/models.py:144
+#: ledger/models.py:160
 msgid "A category must have the same kind as its parent."
 msgstr "Kategorie musí mít stejný druh jako nadřazená kategorie."
 
-#: ledger/models.py:148
+#: ledger/models.py:164
 msgid "A category cannot be its own ancestor."
 msgstr "Kategorie nemůže být nadřazená sama sobě."
 
-#: ledger/models.py:156
+#: ledger/models.py:172
 msgid "all conditions (AND)"
 msgstr "všechny podmínky (A ZÁROVEŇ)"
 
-#: ledger/models.py:157
+#: ledger/models.py:173
 msgid "any condition (OR)"
 msgstr "kterákoli podmínka (NEBO)"
 
-#: ledger/models.py:166
+#: ledger/models.py:182
 msgid "match"
 msgstr "shoda"
 
-#: ledger/models.py:167
+#: ledger/models.py:183
 msgid "enabled"
 msgstr "aktivní"
 
-#: ledger/models.py:171
+#: ledger/models.py:187
 msgid "rules"
 msgstr "pravidla"
 
-#: ledger/models.py:182
+#: ledger/models.py:198
 msgid "any text (counterparty or description)"
 msgstr "libovolný text (protistrana nebo popis)"
 
-#: ledger/models.py:183 ledger/models.py:272
+#: ledger/models.py:199 ledger/models.py:288
 msgid "counterparty"
 msgstr "protistrana"
 
-#: ledger/models.py:184 ledger/models.py:273
+#: ledger/models.py:200 ledger/models.py:289
 msgid "counterparty account"
 msgstr "protiúčet"
 
-#: ledger/models.py:185 ledger/models.py:279
+#: ledger/models.py:201 ledger/models.py:295
 msgid "description"
 msgstr "popis"
 
-#: ledger/models.py:186 ledger/models.py:271
+#: ledger/models.py:202 ledger/models.py:287
 msgid "type"
 msgstr "typ"
 
-#: ledger/models.py:187 ledger/models.py:274
+#: ledger/models.py:203 ledger/models.py:290
 msgid "variable symbol"
 msgstr "variabilní symbol"
 
-#: ledger/models.py:188 ledger/models.py:278
+#: ledger/models.py:204 ledger/models.py:294
 msgid "card holder"
 msgstr "držitel karty"
 
-#: ledger/models.py:190 ledger/models.py:269
+#: ledger/models.py:206 ledger/models.py:285
 msgid "amount"
 msgstr "částka"
 
-#: ledger/models.py:194
+#: ledger/models.py:210
 msgid "contains"
 msgstr "obsahuje"
 
-#: ledger/models.py:195
+#: ledger/models.py:211
 msgid "equals"
 msgstr "rovná se"
 
-#: ledger/models.py:196
+#: ledger/models.py:212
 msgid "matches regular expression"
 msgstr "odpovídá regulárnímu výrazu"
 
-#: ledger/models.py:197
+#: ledger/models.py:213
 msgid "is less than"
 msgstr "je menší než"
 
-#: ledger/models.py:198
+#: ledger/models.py:214
 msgid "is greater than"
 msgstr "je větší než"
 
-#: ledger/models.py:207
+#: ledger/models.py:223
 msgid "field"
 msgstr "pole"
 
-#: ledger/models.py:209
+#: ledger/models.py:225
 msgid "operator"
 msgstr "operátor"
 
-#: ledger/models.py:212
+#: ledger/models.py:228
 msgid "value"
 msgstr "hodnota"
 
-#: ledger/models.py:214
+#: ledger/models.py:230
 msgid ""
 "One value per line; the condition holds if any of them matches. Text is "
 "compared ignoring case and accents; expenses have negative amounts."
@@ -653,68 +848,68 @@ msgstr ""
 "Text se porovnává bez ohledu na velikost písmen a diakritiku; výdaje mají "
 "zápornou částku."
 
-#: ledger/models.py:218
+#: ledger/models.py:234
 msgid "not"
 msgstr "neplatí"
 
-#: ledger/models.py:221
+#: ledger/models.py:237
 msgid "condition"
 msgstr "podmínka"
 
-#: ledger/models.py:222
+#: ledger/models.py:238
 msgid "conditions"
 msgstr "podmínky"
 
-#: ledger/models.py:227
+#: ledger/models.py:243
 #, python-format
 msgid "not: %(condition)s"
 msgstr "neplatí: %(condition)s"
 
-#: ledger/models.py:244
+#: ledger/models.py:260
 msgid "manual"
 msgstr "ručně"
 
-#: ledger/models.py:245
+#: ledger/models.py:261
 msgid "own account transfer"
 msgstr "převod mezi vlastními účty"
 
-#: ledger/models.py:266
+#: ledger/models.py:282
 msgid "position"
 msgstr "pořadí"
 
-#: ledger/models.py:267
+#: ledger/models.py:283
 msgid "booking date"
 msgstr "datum zaúčtování"
 
-#: ledger/models.py:268
+#: ledger/models.py:284
 msgid "value date"
 msgstr "datum provedení"
 
-#: ledger/models.py:270
+#: ledger/models.py:286
 msgid "fee"
 msgstr "poplatek"
 
-#: ledger/models.py:275
+#: ledger/models.py:291
 msgid "constant symbol"
 msgstr "konstantní symbol"
 
-#: ledger/models.py:276
+#: ledger/models.py:292
 msgid "specific symbol"
 msgstr "specifický symbol"
 
-#: ledger/models.py:277
+#: ledger/models.py:293
 msgid "card number"
 msgstr "číslo karty"
 
-#: ledger/models.py:280
+#: ledger/models.py:296
 msgid "bank reference"
 msgstr "reference banky"
 
-#: ledger/models.py:298
+#: ledger/models.py:314
 msgid "category source"
 msgstr "původ kategorie"
 
-#: ledger/models.py:310
+#: ledger/models.py:326
 msgid "transaction"
 msgstr "transakce"
 

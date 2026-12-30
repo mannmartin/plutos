@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 import pytest
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 
 from households.models import Household
@@ -39,6 +40,17 @@ class TestModels:
         assert str(member) == member.name
         assert account.number in str(account)
         assert str(transaction.booking_date) in str(transaction)
+
+    def test_essential_is_inherited(self, category_factory):
+        housing = category_factory(essential=True)
+        energy = category_factory(household=housing.household, parent=housing)
+        assert energy.is_essential
+        assert not category_factory(household=housing.household).is_essential
+
+    def test_only_expenses_can_be_essential(self, category_factory):
+        income = category_factory(kind="income", essential=True)
+        with pytest.raises(ValidationError, match="Pouze kategorie výdajů"):
+            income.clean()
 
 
 @pytest.mark.integration

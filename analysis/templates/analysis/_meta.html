@@ -1,0 +1,10 @@
+{% load i18n analysis %}<span class="meta">
+  {% if item.share is not None %}
+    {% if share_of_income %}<span>{% blocktranslate with share=item.share|percent %}{{ share }} of income{% endblocktranslate %}</span>
+    {% else %}<span title="{% blocktranslate %}Share of {{ parent }}{% endblocktranslate %}">{{ item.share|percent }}</span>{% endif %}
+  {% endif %}
+  {% if item.is_new %}<span>{% translate "new" %}</span>
+  {% elif item.change is not None %}<span title="{% translate 'Previous period' %}: {{ item.previous|czk }}">{% blocktranslate with change=item.change|percent:True %}{{ change }} vs previous{% endblocktranslate %}</span>
+  {% elif item.previous %}<span>{% translate "Previous period" %}: {{ item.previous|czk }}</span>{% endif %}
+  {% if item.monthly is not None %}<span>{% blocktranslate with average=item.monthly|czk %}{{ average }} a month{% endblocktranslate %}</span>{% endif %}
+</span>

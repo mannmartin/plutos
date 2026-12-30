@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     # Local apps
     "households",
     "ledger",
+    "analysis",
 ]
 
 MIDDLEWARE = [
@@ -71,6 +72,9 @@ if DEBUG and not TESTING:
     DEBUG_TOOLBAR_CONFIG = {"SHOW_TOOLBAR_CALLBACK": lambda request: True}
 
 ROOT_URLCONF = "plutos.urls"
+
+# Users sign in through the admin's login page
+LOGIN_URL = "admin:login"
 
 TEMPLATES = [
     {

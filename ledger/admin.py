@@ -18,6 +18,7 @@ from .categorization import apply_plan, plan_categories
 from .models import (
     Account,
     Category,
+    CategoryKind,
     CategorySource,
     Condition,
     ConditionField,
@@ -145,10 +146,18 @@ class StatementAdmin(admin.ModelAdmin):
 
 @admin.register(Category)
 class CategoryAdmin(HouseholdModelAdmin):
-    list_display = ["__str__", "kind", "own_transfers", "transaction_count"]
-    list_filter = ["kind"]
+    list_display = [
+        "__str__",
+        "kind",
+        "essential",
+        "counts_as_essential",
+        "own_transfers",
+        "transaction_count",
+    ]
+    list_editable = ["essential"]
+    list_filter = ["kind", "essential"]
     search_fields = ["name", "parent__name"]
-    list_select_related = ["parent"]
+    list_select_related = ["parent", "parent__parent"]
 
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(transaction_count=Count("transactions"))
@@ -156,6 +165,10 @@ class CategoryAdmin(HouseholdModelAdmin):
     @admin.display(description=_("transactions"), ordering="transaction_count")
     def transaction_count(self, category):
         return category.transaction_count
+
+    @admin.display(description=_("counts as essential"), boolean=True)
+    def counts_as_essential(self, category: Category) -> bool | None:
+        return category.is_essential if category.kind == CategoryKind.EXPENSE else None
 
     def formfield_for_foreignkey(self, db_field, request, **kwargs):
         if db_field.name == "parent":
