@@ -165,6 +165,43 @@ class Category(models.Model):
             ancestor = ancestor.parent
 
 
+class Recurrence(models.TextChoices):
+    """How often a payment recurs; the forecast projects the scheduled ones."""
+
+    VARIABLE = "variable", _("variable")
+    ONE_OFF = "one_off", _("one-off")
+    WEEKLY = "weekly", _("weekly")
+    MONTHLY = "monthly", _("monthly")
+    QUARTERLY = "quarterly", _("quarterly")
+    HALF_YEARLY = "half_yearly", _("half-yearly")
+    YEARLY = "yearly", _("yearly")
+    EVERY_N_MONTHS = "months", _("every N months")
+
+
+RECURRENCE_MONTHS = {
+    Recurrence.MONTHLY: 1,
+    Recurrence.QUARTERLY: 3,
+    Recurrence.HALF_YEARLY: 6,
+    Recurrence.YEARLY: 12,
+}
+
+
+def every_months_field() -> models.PositiveSmallIntegerField:
+    return models.PositiveSmallIntegerField(
+        _("every … months"),
+        null=True,
+        blank=True,
+        help_text=_("Only for “every N months”."),
+    )
+
+
+def clean_recurrence(instance: "Rule | Transaction") -> None:
+    if instance.recurrence != Recurrence.EVERY_N_MONTHS:
+        instance.every_months = None
+    elif not instance.every_months:
+        raise ValidationError({"every_months": _("Enter after how many months it recurs.")})
+
+
 class Rule(models.Model):
     """Assigns its category to every transaction that matches its conditions."""
 
@@ -181,6 +218,25 @@ class Rule(models.Model):
     )
     logic = models.CharField(_("match"), max_length=3, choices=Logic.choices, default=Logic.ALL)
     enabled = models.BooleanField(_("enabled"), default=True)
+    recurrence = models.CharField(
+        _("recurrence"),
+        max_length=20,
+        choices=Recurrence.choices,
+        default=Recurrence.VARIABLE,
+        help_text=_(
+            "Scheduled payments are projected into the forecast from their last date; variable "
+            "ones by their monthly average; one-offs are left out."
+        ),
+    )
+    every_months = every_months_field()
+    expected_amount = models.DecimalField(
+        _("expected amount"),
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text=_("Amount of the next payment, without a sign. Empty: the last amount paid."),
+    )
 
     class Meta:
         verbose_name = _("rule")
@@ -192,6 +248,9 @@ class Rule(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+    def clean(self) -> None:
+        clean_recurrence(self)
 
 
 class ConditionField(models.TextChoices):
@@ -321,6 +380,14 @@ class Transaction(models.Model):
         related_name="transactions",
         verbose_name=_("rule"),
     )
+    recurrence = models.CharField(
+        _("recurrence"),
+        max_length=20,
+        choices=Recurrence.choices,
+        blank=True,
+        help_text=_("Empty: as set on the rule (variable without a rule)."),
+    )
+    every_months = every_months_field()
 
     class Meta:
         verbose_name = _("transaction")
@@ -336,6 +403,18 @@ class Transaction(models.Model):
 
     def __str__(self) -> str:
         return f"{self.booking_date} {self.amount} {self.counterparty_name}"
+
+    def clean(self) -> None:
+        clean_recurrence(self)
+
+    @property
+    def effective_recurrence(self) -> tuple[str, int | None]:
+        """The recurrence set on the transaction, else on its rule, else variable."""
+        if self.recurrence:
+            return self.recurrence, self.every_months
+        if self.rule is not None:
+            return self.rule.recurrence, self.rule.every_months
+        return Recurrence.VARIABLE, None
 
     @property
     def total(self) -> Decimal:

@@ -1,0 +1,162 @@
+{% extends "analysis/base.html" %}
+{% load i18n analysis %}
+
+{% block title %}{% translate "Forecast" %} · Plutos{% endblock %}
+
+{% block content %}
+<h1>{% blocktranslate count counter=forecast.months|length %}Forecast for the next month{% plural %}Forecast for the next {{ counter }} months{% endblocktranslate %}
+  <small>{% blocktranslate with day=forecast.as_of|date:"j. n. Y" %}from transactions up to {{ day }}{% endblocktranslate %}</small></h1>
+
+<section class="totals">
+  {% for label, bucket, total, monthly in totals %}
+    <div class="tile {{ bucket }}">
+      <span class="name">{{ label }}</span>
+      <span class="amount">{{ total|czk }}</span>
+      <span class="meta"><span>{% blocktranslate with average=monthly|czk %}{{ average }} a month{% endblocktranslate %}</span></span>
+    </div>
+  {% endfor %}
+  <div class="tile reserve">
+    <span class="name">{% translate "Monthly reserve" %}</span>
+    <span class="amount">{{ reserve|czk }}</span>
+    <span class="hint">{% translate "Put aside every month for payments recurring less often than monthly" %}</span>
+  </div>
+</section>
+
+{% if forecast.uncategorized_monthly %}
+  <p class="notice">⚠ {% blocktranslate with average=forecast.uncategorized_monthly|czk %}Uncategorised spending of about {{ average }} a month is not included. Categorise it to make the forecast complete.{% endblocktranslate %}</p>
+{% endif %}
+{% for series, day in forecast.missing %}
+  {% if forloop.first %}<div class="notice"><p>⚠ {% translate "Expected payments that did not arrive:" %}</p><ul>{% endif %}
+  <li>{{ series.name }} ({{ series.label }}): {% blocktranslate with day=day|date:"j. n. Y" %}expected around {{ day }}{% endblocktranslate %}</li>
+  {% if forloop.last %}</ul></div>{% endif %}
+{% endfor %}
+
+<section class="trend">
+  <h2>{% translate "Month by month" %}</h2>
+  <p class="legend">
+    <span class="income"><i></i>{% translate "Income" %}</span>
+    <span class="expense"><i></i>{% translate "Scheduled expenses" %}</span>
+    <span class="variable"><i></i>{% translate "Variable expenses" %}</span>
+    <span class="essential"><i></i>{% translate "Essential expenses" %}</span>
+  </p>
+  <div class="bars" role="img" aria-label="{% translate 'Month by month' %}">
+    {% for bar in bars %}
+      <div class="month in-period">
+        <div class="plot">
+          <span class="b income" style="height: {{ bar.income|stringformat:'.1f' }}%" title="{{ bar.month.month|date:'n/y' }} · {% translate 'Income' %}: {{ bar.month.income|czk }}"></span>
+          <span class="stack" style="height: {{ bar.expenses|stringformat:'.1f' }}%" title="{{ bar.month.month|date:'n/y' }} · {% translate 'Expenses' %}: {{ bar.month.expenses|czk }} ({% translate 'scheduled' %} {{ bar.month.scheduled_expenses|czk }})">
+            <span class="b variable" style="flex-grow: {{ bar.variable|stringformat:'.3f' }}"></span>
+            <span class="b expense" style="flex-grow: {{ bar.scheduled|stringformat:'.3f' }}"></span>
+          </span>
+          <span class="b essential" style="height: {{ bar.essential|stringformat:'.1f' }}%" title="{{ bar.month.month|date:'n/y' }} · {% translate 'Essential expenses' %}: {{ bar.month.essential|czk }}"></span>
+        </div>
+        <span class="label">{{ bar.month.month|date:"n/y" }}</span>
+      </div>
+    {% endfor %}
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr>
+        <th>{% translate "Month" %}</th><th>{% translate "Income" %}</th><th>{% translate "Scheduled expenses" %}</th>
+        <th>{% translate "Variable expenses" %}</th><th>{% translate "Savings" %}</th><th>{% translate "Essential expenses" %}</th>
+        <th>{% translate "Could be saved" %}</th><th>{% translate "Left over" %}</th>
+      </tr></thead>
+      <tbody>
+        {% for m in forecast.months %}
+          <tr>
+            <td>{{ m.month|date:"F Y" }}</td><td>{{ m.income|czk }}</td><td>{{ m.scheduled_expenses|czk }}</td>
+            <td>{{ m.variable_expenses|czk }}</td><td>{{ m.savings|czk }}</td><td>{{ m.essential|czk }}</td>
+            <td>{{ m.can_save|czk }}</td><td>{{ m.left_over|czk }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="panels">
+  <section class="panel">
+    <h2>{% translate "Upcoming less frequent payments" %}</h2>
+    {% if forecast.upcoming %}
+      <table>
+        {% for payment in forecast.upcoming %}
+          <tr><td>{{ payment.day|date:"j. n. Y" }}</td><td>{{ payment.series.name }}<br><small>{{ payment.series.label }}</small></td><td class="num">{{ payment.amount|czk }}</td></tr>
+        {% endfor %}
+      </table>
+    {% else %}
+      <p class="empty">{% translate "None yet. Mark quarterly, half-yearly or yearly payments on their rules." %}</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>{% translate "Recurring payments" %}</h2>
+    {% if forecast.series %}
+      <table>
+        <thead><tr><th>{% translate "Name" %}</th><th>{% translate "Recurrence" %}</th><th>{% translate "Last payment" %}</th><th class="num">{% translate "Next amount" %}</th></tr></thead>
+        {% for series in forecast.series %}
+          <tr>
+            <td>{% if series.rule %}<a href="{% url 'admin:ledger_rule_change' series.rule.pk %}">{{ series.name }}</a>{% else %}<a href="{% url 'admin:ledger_transaction_change' series.last.pk %}">{{ series.name }}</a>{% endif %}
+              <br><small>{{ series.category|default:_("Uncategorised") }}</small></td>
+            <td>{{ series.label }}</td>
+            <td>{{ series.last.booking_date|date:"j. n. Y" }}</td>
+            <td class="num">{{ series.amount|czk }}</td>
+          </tr>
+        {% endfor %}
+      </table>
+    {% else %}
+      <p class="empty">{% translate "No payments are marked as recurring yet. Set the recurrence on rules, or start from the suggestions below." %}</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>{% translate "Variable spending and income (monthly average)" %}</h2>
+    <table>
+      {% for average in forecast.variable %}
+        <tr><td>{{ average.category }}{% if average.essential %} <span class="badge">{% translate "essential" context "badge" %}</span>{% endif %}<br><small>{% if average.bucket == "income" %}{% translate "Income" %}{% elif average.bucket == "savings" %}{% translate "Savings" %}{% else %}{% translate "Expenses" %}{% endif %}</small></td><td class="num">{{ average.monthly|czk }}</td></tr>
+      {% empty %}
+        <tr><td class="empty">{% translate "No categorised history yet." %}</td></tr>
+      {% endfor %}
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2>{% translate "Forecast against actual" %}</h2>
+    <p class="hint">{% translate "Each past month forecast from the transactions before it." %}</p>
+    <table>
+      <thead><tr><th>{% translate "Month" %}</th><th class="num">{% translate "Expenses forecast" %}</th><th class="num">{% translate "Actual" %}</th><th class="num">{% translate "Income forecast" %}</th><th class="num">{% translate "Actual" %}</th></tr></thead>
+      {% for row in comparisons %}
+        <tr>
+          <td>{{ row.month|date:"n/y" }}</td>
+          <td class="num">{{ row.forecast_expenses|czk }}</td>
+          <td class="num" title="{% translate 'Difference' %}: {{ row.expense_difference|czk }}">{{ row.actual_expenses|czk }}</td>
+          <td class="num">{{ row.forecast_income|czk }}</td>
+          <td class="num" title="{% translate 'Difference' %}: {{ row.income_difference|czk }}">{{ row.actual_income|czk }}</td>
+        </tr>
+      {% empty %}
+        <tr><td class="empty" colspan="5">{% translate "Needs at least two months of history." %}</td></tr>
+      {% endfor %}
+    </table>
+  </section>
+
+  <section class="panel wide">
+    <h2>{% translate "Suggested recurring payments" %}</h2>
+    <p class="hint">{% translate "Paid at regular intervals, but not marked as recurring yet. Nothing is changed until you save the rule." %}</p>
+    {% if suggestions %}
+      <table>
+        <thead><tr><th>{% translate "Counterparty" %}</th><th>{% translate "Looks like" %}</th><th class="num">{% translate "Payments" %}</th><th class="num">{% translate "Typical amount" %}</th><th></th></tr></thead>
+        {% for suggestion, url in suggestions %}
+          <tr>
+            <td>{{ suggestion.name }}</td>
+            <td>{{ suggestion.label }}</td>
+            <td class="num">{{ suggestion.count }}</td>
+            <td class="num">{{ suggestion.typical_amount|czk }}</td>
+            <td><a href="{{ url }}">{% if suggestion.rule %}{% blocktranslate with rule=suggestion.rule.name %}Set on rule “{{ rule }}”{% endblocktranslate %}{% else %}{% translate "Create rule" %}{% endif %}</a></td>
+          </tr>
+        {% endfor %}
+      </table>
+    {% else %}
+      <p class="empty">{% translate "No suggestions." %}</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

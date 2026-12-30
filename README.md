@@ -104,6 +104,22 @@ transaction links to the admin, where its category can be fixed.
 
 Run `make help` for all targets. Set `PLUTOS_PORT` to use a different host port than 8000.
 
+### Forecast
+
+http://localhost:8000/forecast/ projects the next 12 months from the history (starting with the
+month after the newest transaction).
+
+- **Recurrence:** set it on a rule (variable, one-off, weekly, monthly, quarterly, half-yearly,
+  yearly or every N months, optionally with an expected amount). A transaction can override it,
+  e.g. the admin action **Mark as one-off** for a one-time purchase.
+- **Scheduled payments** are projected from their last payment by their interval, with the last
+  amount or the rule's expected amount; **variable** money by its monthly average per category
+  over the last 12 months; **one-offs** are left out. Uncategorised money is reported apart.
+- The page shows the monthly totals (income, expenses, essential expenses, what could be saved),
+  the monthly reserve for payments recurring less often than monthly, upcoming payments,
+  payments that did not arrive when expected, each past month's forecast against what happened,
+  and suggested recurring payments with a link that creates (or opens) the rule.
+
 ### Dev Container (optional)
 
 Open the folder in VS Code and choose "Dev Containers: Reopen in Container". It uses the same

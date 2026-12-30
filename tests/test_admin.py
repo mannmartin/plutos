@@ -53,6 +53,7 @@ def rule_form(household, category, value):
         "category": category.pk,
         "logic": "all",
         "enabled": "on",
+        "recurrence": "variable",
         "conditions-TOTAL_FORMS": "1",
         "conditions-INITIAL_FORMS": "0",
         "conditions-MIN_NUM_FORMS": "0",

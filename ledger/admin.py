@@ -23,6 +23,7 @@ from .models import (
     Condition,
     ConditionField,
     Operator,
+    Recurrence,
     Rule,
     Statement,
     Transaction,
@@ -184,9 +185,9 @@ class ConditionInline(admin.TabularInline):
 
 @admin.register(Rule)
 class RuleAdmin(HouseholdModelAdmin):
-    list_display = ["name", "category", "logic", "enabled", "transaction_count"]
-    list_editable = ["enabled"]
-    list_filter = ["enabled", ("category", CategoryListFilter)]
+    list_display = ["name", "category", "logic", "recurrence", "enabled", "transaction_count"]
+    list_editable = ["recurrence", "enabled"]
+    list_filter = ["enabled", "recurrence", ("category", CategoryListFilter)]
     search_fields = ["name", "conditions__value"]
     list_select_related = ["category", "category__parent"]
     inlines = [ConditionInline]
@@ -286,6 +287,7 @@ class TransactionAdmin(admin.ModelAdmin):
         CategorizedFilter,
         "category_source",
         "category__kind",
+        "recurrence",
         ("category", CategoryListFilter),
         "account",
         "transaction_type",
@@ -313,6 +315,8 @@ class TransactionAdmin(admin.ModelAdmin):
         "reset_to_rules",
         "apply_rules",
         "apply_rules_overwriting_manual",
+        "mark_one_off",
+        "reset_recurrence",
     ]
 
     def formfield_for_foreignkey(self, db_field, request, **kwargs):
@@ -391,3 +395,20 @@ class TransactionAdmin(admin.ModelAdmin):
             recategorize(
                 request, household, queryset.filter(household=household), overwrite_manual=True
             )
+
+    @admin.action(description=_("Mark as one-off (left out of the forecast)"))
+    def mark_one_off(self, request: HttpRequest, queryset: QuerySet[Transaction]) -> None:
+        count = queryset.update(recurrence=Recurrence.ONE_OFF, every_months=None)
+        messages.success(
+            request,
+            ngettext(
+                "%(count)d transaction marked as one-off.",
+                "%(count)d transactions marked as one-off.",
+                count,
+            )
+            % {"count": count},
+        )
+
+    @admin.action(description=_("Reset recurrence to the rule"))
+    def reset_recurrence(self, request: HttpRequest, queryset: QuerySet[Transaction]) -> None:
+        queryset.update(recurrence="", every_months=None)

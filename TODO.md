@@ -57,13 +57,16 @@ MVP:
       monthly average, monthly trend
 - [x] Essential expense categories: minimum income needed and what could be saved
 - [ ] Mark the essential categories in the admin
+- [x] Forecast for the next 12 months (step 5): recurrence on rules and transactions, scheduled
+      payments projected from history, variable averages, monthly reserve, missing payments,
+      forecast against actual, suggested recurring payments
+- [ ] Mark recurring payments on the rules (start from the suggestions on the forecast page)
+- [ ] Editable budgets per category, pre-filled from the forecast (actual vs. budget)
 - [ ] Per-member spending (needs members on transactions or the account owner; deferred, see step 4 decisions)
 
 Deferred until the 2026 analysis shows they are needed:
 
 - [ ] Trends across years
-- [ ] Budgets per category with progress tracking
-- [ ] Recurring transactions
 - [ ] Budget alerts
 - [ ] Dedicated frontend (HTMX + templates vs. DRF + SPA)
 - [ ] Multi-currency
@@ -105,3 +108,16 @@ Deferred until the 2026 analysis shows they are needed:
 - **Refunds:** by sign: money in is income, money out is an expense, whatever the category kind.
 - **Essential expenses:** a flag on expense categories, inherited by subcategories. The analysis
   shows essential expenses (minimum income needed) and income − essential ("could be saved").
+
+## Decisions (2026-12-30, step 5)
+
+- **Recurrence:** stored on rules, with an optional override per transaction; a series is a rule's
+  transactions, or a counterparty's when marked by hand.
+- **Options:** variable, one-off, weekly, monthly, quarterly, half-yearly, yearly, every N months.
+- **Variable money:** monthly average per category over the last 12 months (one-offs excluded).
+- **Amount:** the last payment, unless the rule has an expected amount.
+- **Output:** next 12 months month by month, upcoming payments, monthly reserve, missing payment
+  warnings, forecast against actual.
+- **Income:** forecast the same way as expenses.
+- **Suggestions:** listed with a link to create the rule; nothing is marked automatically.
+- **Budgets:** later, built on the forecast.

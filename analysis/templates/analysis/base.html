@@ -11,6 +11,8 @@
   <header class="site">
     <a class="brand" href="{% url 'analysis:overview' %}">Plutos</a>
     <nav>
+      <a href="{% url 'analysis:overview' %}">{% translate "Analysis" %}</a>
+      <a href="{% url 'analysis:forecast' %}">{% translate "Forecast" %}</a>
       <a href="{% url 'admin:ledger_transaction_changelist' %}">{% translate "Transactions" %}</a>
       <a href="{% url 'admin:ledger_rule_changelist' %}">{% translate "Rules" %}</a>
       <a href="{% url 'admin:index' %}">{% translate "Administration" %}</a>
