@@ -27,7 +27,7 @@ features are actually needed along the way. Anything not required for that is de
   - [x] Bank accounts
   - [x] Hierarchical categories (e.g. Food → Groceries) with a kind: expense, income, savings, transfer
   - [x] Transactions: `Decimal` amount (CZK only), date, counterparty, note, optional member, bank reference ID for deduplication
-- [x] Bank statement import (`make import`):
+- [x] Bank statement import (`make import`, or drag and drop on the Import page with a table of imported months):
   - [x] PDF statement parser (`pdfplumber`, text layer; banks only issue official statements as PDF)
   - [x] ČSOB parser (`*_MCZB.pdf`): 2-line rows, date without year (take it from the statement period),
         3–4 digit per-statement ID, running balance per row; covers current, savings and credit card accounts
@@ -45,6 +45,10 @@ features are actually needed along the way. Anything not required for that is de
 - [ ] Write merchant rules for the most frequent counterparties (starter set covers 224 of 1,474)
 - [x] Manual categorization in the admin (step 3): category editable in the list, bulk
       "Set category", "Reset manual categories to rules", filters, "+ create rule" from a transaction
+- [ ] Transaction list: an obvious "uncategorised" filter (today it hides as "categorised → No"
+      in the admin's filter sidebar; consider a clearer label or a one-click link)
+- [ ] Rule form: before saving, show how many transactions match the conditions (and how many of
+      them are already categorised or match another rule), updated while the conditions are edited
 - [x] Django admin for all models
 - [x] Factories and tests for all models; `seed_db` creates the household and members
 
@@ -63,6 +67,11 @@ MVP:
 - [ ] Mark recurring payments on the rules (start from the suggestions on the forecast page)
 - [ ] Editable budgets per category, pre-filled from the forecast (actual vs. budget)
 - [ ] Per-member spending (needs members on transactions or the account owner; deferred, see step 4 decisions)
+- [ ] Tags across categories (e.g. "Christmas 2026" on gifts, food and decorations):
+  - [ ] Tags on transactions (several per transaction), set by hand or in bulk in the admin
+  - [ ] Tags on rules, added to every transaction the rule matches
+  - [ ] Filter by tag in the transaction list and the analysis; a tag's view shows its total
+        and how it splits into categories
 
 Deferred until the 2026 analysis shows they are needed:
 

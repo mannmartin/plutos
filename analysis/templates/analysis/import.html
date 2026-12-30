@@ -1,0 +1,98 @@
+{% extends "analysis/base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Import statements" %} · Plutos{% endblock %}
+
+{% block content %}
+<h1>{% translate "Import statements" %}</h1>
+
+<form class="dropzone" id="dropzone" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <label for="files">
+    <strong>{% translate "Drop statement PDFs here" %}</strong>
+    <span>{% translate "or click to choose files. ČSOB and Air Bank statements; already imported ones are skipped." %}</span>
+  </label>
+  <input type="file" id="files" name="files" accept=".pdf,application/pdf" multiple required>
+  <button type="submit">{% translate "Import" %}</button>
+  <p class="busy" hidden>{% translate "Importing…" %}</p>
+</form>
+
+{% if results %}
+  <section class="panel results">
+    <h2>{% translate "Result" %}</h2>
+    <table>
+      {% for result in results %}
+        <tr class="{% if result.error %}failed{% elif result.skipped %}skipped{% else %}imported{% endif %}">
+          <td>{% if result.error %}✗{% elif result.skipped %}–{% else %}✓{% endif %}</td>
+          <td>{{ result.name }}</td>
+          <td>
+            {% if result.error %}{{ result.error }}
+            {% elif result.skipped %}{% translate "already imported" %}
+            {% else %}
+              {{ result.statement.account }} · {{ result.statement.period_start|date:"j. n. Y" }} – {{ result.statement.period_end|date:"j. n. Y" }} ·
+              {% blocktranslate count counter=result.statement.transactions.count %}{{ counter }} transaction{% plural %}{{ counter }} transactions{% endblocktranslate %}
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </table>
+    {% if categorized %}
+      {% if categorized.conflicts %}
+        <p class="notice">⚠ {% blocktranslate count counter=categorized.conflicts %}{{ counter }} transaction matches more than one rule, so no categories were changed. Make the rules more specific.{% plural %}{{ counter }} transactions match more than one rule, so no categories were changed. Make the rules more specific.{% endblocktranslate %}</p>
+      {% else %}
+        <p>{% blocktranslate count counter=categorized.changed %}Rules categorised {{ counter }} transaction.{% plural %}Rules categorised {{ counter }} transactions.{% endblocktranslate %}
+          <a href="{% url 'admin:ledger_transaction_changelist' %}?categorized=no">{% translate "Show uncategorised transactions" %}</a></p>
+      {% endif %}
+    {% endif %}
+  </section>
+{% endif %}
+
+{% if coverage %}
+  <section class="panel coverage">
+    <h2>{% translate "Imported months" %}</h2>
+    <p class="legend"><span class="covered"><i></i>{% translate "imported" %}</span><span class="missing"><i></i>{% translate "missing" %}</span></p>
+    {% for year, rows in coverage %}
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>{{ year }}</th>{% for day, state in rows.0.1 %}<th>{{ day|date:"n" }}</th>{% endfor %}</tr></thead>
+          {% for account, cells in rows %}
+            <tr>
+              <td>{{ account }}</td>
+              {% for day, state in cells %}
+                <td class="{{ state }}" title="{{ day|date:'F Y' }}">{% if state == "covered" %}✓{% elif state == "missing" %}✗{% endif %}</td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </table>
+      </div>
+    {% endfor %}
+  </section>
+{% endif %}
+
+<script>
+  // Dropping or choosing files imports them right away
+  const zone = document.getElementById("dropzone");
+  const input = document.getElementById("files");
+  const submit = () => {
+    zone.querySelector(".busy").hidden = false;
+    zone.classList.add("working");
+    zone.submit();
+  };
+  ["dragenter", "dragover"].forEach((name) =>
+    zone.addEventListener(name, (event) => {
+      event.preventDefault();
+      zone.classList.add("over");
+    })
+  );
+  ["dragleave", "drop"].forEach((name) =>
+    zone.addEventListener(name, () => zone.classList.remove("over"))
+  );
+  zone.addEventListener("drop", (event) => {
+    event.preventDefault();
+    if (!event.dataTransfer.files.length) return;
+    input.files = event.dataTransfer.files;
+    submit();
+  });
+  input.addEventListener("change", () => input.files.length && submit());
+</script>
+{% endblock %}

@@ -1,3 +1,4 @@
+from datetime import date
 from urllib.parse import urlencode
 
 from django.contrib.auth.decorators import login_required
@@ -9,9 +10,12 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from households.models import Household
+from ledger.categorization import categorize
+from ledger.models import Statement
+from ledger.services import import_uploads
 
 from .forecast import forecaster
-from .periods import Period, month, parse_period, rolling, year
+from .periods import Period, add_months, month, month_end, parse_period, rolling, year
 from .report import build_report, path_url
 
 
@@ -113,3 +117,58 @@ def forecast(request: HttpRequest) -> HttpResponse:
         "suggestions": suggestions,
     }
     return render(request, "analysis/forecast.html", context)
+
+
+def statement_coverage(household: Household, today: date) -> list[tuple[int, list[tuple]]]:
+    """Per year and account, whether each month has an imported statement."""
+    accounts = sorted(household.accounts.all(), key=str)
+    if not accounts:
+        return []
+    statements = list(Statement.objects.filter(account__household=household))
+    covered: dict[int, set[date]] = {account.pk: set() for account in accounts}
+    for statement in statements:
+        current = statement.period_start.replace(day=1)
+        while current <= statement.period_end:
+            covered[statement.account_id].add(current)
+            current = add_months(current, 1)
+
+    first = min((s.period_start.year for s in statements), default=today.year)
+    last = max((s.period_end.year for s in statements), default=today.year)
+    years = []
+    for number in range(last, first - 1, -1):
+        rows = []
+        for account in accounts:
+            cells = []
+            for month_number in range(1, 13):
+                first_day = date(number, month_number, 1)
+                if first_day in covered[account.pk]:
+                    state = "covered"
+                elif month_end(first_day) >= today:
+                    state = "future"
+                else:
+                    state = "missing"
+                cells.append((first_day, state))
+            rows.append((account, cells))
+        years.append((number, rows))
+    return years
+
+
+@login_required
+def import_statements(request: HttpRequest) -> HttpResponse:
+    household = Household.get_default()
+    results, categorized = [], None
+    if request.method == "POST":
+        results = import_uploads(request.FILES.getlist("files"), household)
+        if any(result.statement for result in results):
+            plan, changed = categorize(household)
+            categorized = {
+                "changed": changed,
+                "conflicts": len(plan.conflicts),
+                "manual": len(plan.manual_overrides),
+            }
+    context = {
+        "results": results,
+        "categorized": categorized,
+        "coverage": statement_coverage(household, timezone.localdate()),
+    }
+    return render(request, "analysis/import.html", context)

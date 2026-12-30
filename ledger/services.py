@@ -1,14 +1,19 @@
 """Import parsed bank statements into the ledger."""
 
 import hashlib
-from dataclasses import asdict
+import re
+import tempfile
+from collections.abc import Iterable
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction as db_transaction
+from django.utils.translation import gettext as _
 
 from households.models import Household
 
-from .importers import ParsedStatement, parse_statement
+from .importers import ParsedStatement, StatementParseError, parse_statement
 from .models import Account, Statement, Transaction
 
 
@@ -17,7 +22,12 @@ def import_statement(path: Path, household: Household) -> Statement | None:
     sha256 = file_sha256(path)
     if Statement.objects.filter(account__household=household, sha256=sha256).exists():
         return None  # the very same file, no need to parse it again
-    parsed = parse_statement(path)
+    try:
+        parsed = parse_statement(path)
+    except StatementParseError:
+        raise
+    except Exception as e:  # pdfplumber raises various errors for files that are not PDFs
+        raise StatementParseError(_("Not a readable PDF statement.")) from e
     return save_statement(parsed, household, source_file=path.name, sha256=sha256)
 
 
@@ -60,3 +70,34 @@ def save_statement(
         for position, parsed_transaction in enumerate(parsed.transactions, start=1)
     )
     return statement
+
+
+@dataclass
+class ImportResult:
+    name: str
+    statement: Statement | None = None
+    error: str = ""
+
+    @property
+    def skipped(self) -> bool:
+        """Already imported before (the same file or the same account and period)."""
+        return self.statement is None and not self.error
+
+
+def import_uploads(files: Iterable[UploadedFile], household: Household) -> list[ImportResult]:
+    """Import uploaded statement PDFs. The files are only kept while they are parsed."""
+    results = []
+    with tempfile.TemporaryDirectory() as directory:
+        for position, upload in enumerate(files):
+            name = Path(upload.name or "").name or "statement.pdf"
+            # A numbered folder per file, so equal names do not overwrite each other
+            path = Path(directory) / str(position) / re.sub(r"[^\w. -]", "_", name)
+            path.parent.mkdir()
+            with path.open("wb") as destination:
+                for chunk in upload.chunks():
+                    destination.write(chunk)
+            try:
+                results.append(ImportResult(name, import_statement(path, household)))
+            except StatementParseError as e:
+                results.append(ImportResult(name, error=str(e)))
+    return results

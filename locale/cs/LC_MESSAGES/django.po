@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 13:13+0100\n"
+"POT-Creation-Date: 2026-12-30 13:34+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -30,15 +30,15 @@ msgstr[1] "každé %(months)d měsíce"
 msgstr[2] "každé %(months)d měsíce"
 msgstr[3] "každých %(months)d měsíců"
 
-#: analysis/periods.py:72 analysis/views.py:48
+#: analysis/periods.py:72 analysis/views.py:52
 msgid "Last 3 months"
 msgstr "Poslední 3 měsíce"
 
-#: analysis/periods.py:74 analysis/views.py:49
+#: analysis/periods.py:74 analysis/views.py:53
 msgid "Last 12 months"
 msgstr "Posledních 12 měsíců"
 
-#: analysis/periods.py:76 analysis/views.py:51
+#: analysis/periods.py:76 analysis/views.py:55
 msgid "All time"
 msgstr "Celé období"
 
@@ -46,25 +46,25 @@ msgstr "Celé období"
 #: analysis/templates/analysis/forecast.html:37
 #: analysis/templates/analysis/forecast.html:46
 #: analysis/templates/analysis/forecast.html:60
-#: analysis/templates/analysis/forecast.html:115 analysis/views.py:89
+#: analysis/templates/analysis/forecast.html:115 analysis/views.py:93
 msgid "Income"
 msgstr "Příjmy"
 
 #: analysis/report.py:270 analysis/report.py:417
 #: analysis/templates/analysis/forecast.html:47
-#: analysis/templates/analysis/forecast.html:115 analysis/views.py:90
+#: analysis/templates/analysis/forecast.html:115 analysis/views.py:94
 msgid "Expenses"
 msgstr "Výdaje"
 
 #: analysis/report.py:271 analysis/templates/analysis/forecast.html:61
-#: analysis/templates/analysis/forecast.html:115 analysis/views.py:91
+#: analysis/templates/analysis/forecast.html:115 analysis/views.py:95
 msgid "Savings"
 msgstr "Spoření"
 
 #: analysis/report.py:272 analysis/report.py:420
 #: analysis/templates/analysis/forecast.html:40
 #: analysis/templates/analysis/forecast.html:51
-#: analysis/templates/analysis/forecast.html:61 analysis/views.py:93
+#: analysis/templates/analysis/forecast.html:61 analysis/views.py:97
 msgid "Essential expenses"
 msgstr "Nezbytné výdaje"
 
@@ -77,12 +77,12 @@ msgid "Without subcategory"
 msgstr "Bez podkategorie"
 
 #: analysis/report.py:311 analysis/templates/analysis/forecast.html:62
-#: analysis/views.py:92
+#: analysis/views.py:96
 msgid "Left over"
 msgstr "Zbývá"
 
 #: analysis/report.py:319 analysis/templates/analysis/forecast.html:62
-#: analysis/views.py:94
+#: analysis/views.py:98
 msgid "Could be saved"
 msgstr "Lze ušetřit"
 
@@ -126,14 +126,19 @@ msgid "Forecast"
 msgstr "Prognóza"
 
 #: analysis/templates/analysis/base.html:16
+#: analysis/templates/analysis/import.html:16
+msgid "Import"
+msgstr "Import"
+
+#: analysis/templates/analysis/base.html:17
 msgid "Transactions"
 msgstr "Transakce"
 
-#: analysis/templates/analysis/base.html:17
+#: analysis/templates/analysis/base.html:18
 msgid "Rules"
 msgstr "Pravidla"
 
-#: analysis/templates/analysis/base.html:18
+#: analysis/templates/analysis/base.html:19
 msgid "Administration"
 msgstr "Správa"
 
@@ -324,6 +329,91 @@ msgstr "Vytvořit pravidlo"
 msgid "No suggestions."
 msgstr "Žádné návrhy."
 
+#: analysis/templates/analysis/import.html:4
+#: analysis/templates/analysis/import.html:7
+msgid "Import statements"
+msgstr "Import výpisů"
+
+#: analysis/templates/analysis/import.html:12
+msgid "Drop statement PDFs here"
+msgstr "Přetáhněte sem PDF výpisy"
+
+#: analysis/templates/analysis/import.html:13
+msgid ""
+"or click to choose files. ČSOB and Air Bank statements; already imported "
+"ones are skipped."
+msgstr ""
+"nebo klikněte a vyberte soubory. Výpisy ČSOB a Air Bank; už importované se "
+"přeskočí."
+
+#: analysis/templates/analysis/import.html:17
+msgid "Importing…"
+msgstr "Importuji…"
+
+#: analysis/templates/analysis/import.html:22
+msgid "Result"
+msgstr "Výsledek"
+
+#: analysis/templates/analysis/import.html:30
+msgid "already imported"
+msgstr "už importováno"
+
+#: analysis/templates/analysis/import.html:33
+#: analysis/templates/analysis/overview.html:65
+#, python-format
+msgid "%(counter)s transaction"
+msgid_plural "%(counter)s transactions"
+msgstr[0] "%(counter)s transakce"
+msgstr[1] "%(counter)s transakce"
+msgstr[2] "%(counter)s transakce"
+msgstr[3] "%(counter)s transakcí"
+
+#: analysis/templates/analysis/import.html:41
+#, python-format
+msgid ""
+"%(counter)s transaction matches more than one rule, so no categories were "
+"changed. Make the rules more specific."
+msgid_plural ""
+"%(counter)s transactions match more than one rule, so no categories were "
+"changed. Make the rules more specific."
+msgstr[0] ""
+"%(counter)s transakce odpovídá více pravidlům, proto se kategorie nezměnily."
+" Upřesněte pravidla."
+msgstr[1] ""
+"%(counter)s transakce odpovídají více pravidlům, proto se kategorie "
+"nezměnily. Upřesněte pravidla."
+msgstr[2] ""
+"%(counter)s transakce odpovídá více pravidlům, proto se kategorie nezměnily."
+" Upřesněte pravidla."
+msgstr[3] ""
+"%(counter)s transakcí odpovídá více pravidlům, proto se kategorie nezměnily."
+" Upřesněte pravidla."
+
+#: analysis/templates/analysis/import.html:43
+#, python-format
+msgid "Rules categorised %(counter)s transaction."
+msgid_plural "Rules categorised %(counter)s transactions."
+msgstr[0] "Pravidla zařadila %(counter)s transakci."
+msgstr[1] "Pravidla zařadila %(counter)s transakce."
+msgstr[2] "Pravidla zařadila %(counter)s transakce."
+msgstr[3] "Pravidla zařadila %(counter)s transakcí."
+
+#: analysis/templates/analysis/import.html:44
+msgid "Show uncategorised transactions"
+msgstr "Zobrazit nezařazené transakce"
+
+#: analysis/templates/analysis/import.html:52
+msgid "Imported months"
+msgstr "Importované měsíce"
+
+#: analysis/templates/analysis/import.html:53
+msgid "imported"
+msgstr "importováno"
+
+#: analysis/templates/analysis/import.html:53
+msgid "missing"
+msgstr "chybí"
+
 #: analysis/templates/analysis/overview.html:7
 msgid "Time range"
 msgstr "Období"
@@ -363,15 +453,6 @@ msgstr "Minimální potřebný příjem"
 #: analysis/templates/analysis/overview.html:59
 msgid "Income minus essential expenses"
 msgstr "Příjmy minus nezbytné výdaje"
-
-#: analysis/templates/analysis/overview.html:65
-#, python-format
-msgid "%(counter)s transaction"
-msgid_plural "%(counter)s transactions"
-msgstr[0] "%(counter)s transakce"
-msgstr[1] "%(counter)s transakce"
-msgstr[2] "%(counter)s transakce"
-msgstr[3] "%(counter)s transakcí"
 
 #: analysis/templates/analysis/overview.html:67
 msgid "Not included in the numbers above"
@@ -1208,6 +1289,10 @@ msgstr "Prázdné: podle pravidla (bez pravidla proměnlivé)."
 #: ledger/models.py:393
 msgid "transaction"
 msgstr "transakce"
+
+#: ledger/services.py:104
+msgid "Not a readable PDF statement."
+msgstr "Nečitelný PDF výpis."
 
 #: ledger/templates/admin/ledger/transaction/set_category.html:13
 msgid "Home"

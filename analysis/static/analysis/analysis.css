@@ -611,3 +611,97 @@ a.row:hover {
 .panel.wide {
   grid-column: 1 / -1;
 }
+
+/* Statement import */
+
+.dropzone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  min-height: 180px;
+  padding: 24px;
+  margin-bottom: 16px;
+  text-align: center;
+  background: var(--card);
+  border: 2px dashed var(--line);
+  border-radius: 12px;
+}
+
+.dropzone.over {
+  border-color: var(--focus);
+  background: var(--selected);
+}
+
+.dropzone.working {
+  opacity: 0.6;
+}
+
+.dropzone label {
+  display: grid;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.dropzone label strong {
+  font-size: 18px;
+}
+
+.dropzone label span {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* The whole zone is the file picker; the button is there for keyboards and no JavaScript */
+.dropzone input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.dropzone button {
+  position: relative;
+  z-index: 1;
+  font: inherit;
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: inherit;
+  cursor: pointer;
+}
+
+.dropzone .busy {
+  margin: 0;
+  font-weight: 600;
+}
+
+.results tr.failed td:first-child {
+  color: var(--expense);
+}
+
+.results tr.imported td:first-child {
+  color: var(--income);
+}
+
+.coverage td.covered,
+.coverage td.missing,
+.coverage th:not(:first-child) {
+  text-align: center;
+  width: 2.2em;
+}
+
+.coverage td.covered,
+.legend .covered i {
+  background: color-mix(in srgb, var(--income) 22%, transparent);
+}
+
+.coverage td.missing,
+.legend .missing i {
+  background: color-mix(in srgb, var(--warning) 30%, transparent);
+}
+
+.coverage .legend {
+  margin-bottom: 4px;
+}

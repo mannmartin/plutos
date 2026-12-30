@@ -40,7 +40,13 @@ Default credentials after seeding:
 
 ### Importing bank statements
 
-Put the official PDF statements (ČSOB, Air Bank) into the git-ignored `samples/` folder and run:
+The easiest way is the **Import** page (http://localhost:8000/import/): drop one or more statement
+PDFs onto it (or click to choose them). Each file is imported and the rules are applied right away;
+the uploaded files are not kept. The page also shows which months each account already has
+statements for, so gaps stand out.
+
+From the command line, put the official PDF statements (ČSOB, Air Bank) into the git-ignored
+`samples/` folder and run:
 
 ```bash
 make import              # or: make import DIR=path/inside/the/project
