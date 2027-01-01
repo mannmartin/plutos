@@ -2,6 +2,8 @@
 
 A Django-based family accounting and budgeting application with a Rails-inspired development workflow.
 
+Source: https://github.com/mannmartin/plutos · Roadmap: [GitHub issues](https://github.com/mannmartin/plutos/issues) · Product decisions: [DECISIONS.md](DECISIONS.md)
+
 ## Tech Stack
 
 - **Django 5.2 LTS** - Web framework with built-in ORM (similar to ActiveRecord)
@@ -24,7 +26,7 @@ No local Python, PostgreSQL or virtualenv is needed. Dependencies are baked into
 ### Initial Setup
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/mannmartin/plutos.git
 cd plutos
 make build      # Build the development image
 make migrate    # Create the database schema
@@ -433,4 +435,4 @@ python manage.py runserver_plus
 
 ## License
 
-[Your chosen license]
+[MIT](LICENSE) © 2026 Martin Mann. Use, change and share it freely; keep the copyright notice.
