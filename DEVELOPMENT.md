@@ -30,7 +30,7 @@ make bash
 
 ## Next Steps
 
-See [TODO.md](TODO.md) for the current roadmap.
+Open work is tracked in [GitHub issues](https://github.com/mannmartin/plutos/issues); product decisions are in [DECISIONS.md](DECISIONS.md).
 
 ## Notes
 
