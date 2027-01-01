@@ -15,6 +15,7 @@ MODELS = [
     "ledger_transaction",
     "ledger_category",
     "ledger_rule",
+    "ledger_tag",
 ]
 
 
@@ -190,6 +191,14 @@ class TestManualCategorization:
         assert 'name="conditions-0-value"' in form
         assert "STRAVA.COM</textarea>" in form
         assert f'<option value="{category.pk}" selected>' in form
+
+    def test_uncategorized_button(self, admin_client, transaction_factory, category):
+        transaction_factory(statement__account__household=category.household, category=category)
+        transaction_factory(statement__account__household=category.household)
+        content = admin_client.get(self.changelist).content.decode()
+        assert '<a href="?categorized=no">Nezařazené: 1</a>' in content
+        filtered = admin_client.get(self.changelist, {"categorized": "no"}).content.decode()
+        assert "Zobrazit všechny transakce" in filtered
 
     @pytest.mark.parametrize("value, expected", [("yes", 1), ("no", 1), ("", 2)])
     def test_categorized_filter(self, admin_client, transaction_factory, category, value, expected):

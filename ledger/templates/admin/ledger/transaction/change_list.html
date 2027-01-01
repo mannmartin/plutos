@@ -1,0 +1,13 @@
+{% extends "admin/change_list.html" %}
+{% load i18n %}
+
+{% block object-tools-items %}
+  <li>
+    {% if uncategorized_active %}
+      <a href="?">{% translate "Show all transactions" %}</a>
+    {% else %}
+      <a href="?categorized=no">{% blocktranslate with count=uncategorized_count %}Uncategorised: {{ count }}{% endblocktranslate %}</a>
+    {% endif %}
+  </li>
+  {{ block.super }}
+{% endblock %}

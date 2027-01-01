@@ -23,17 +23,23 @@ from .report import build_report, path_url
 def overview(request: HttpRequest) -> HttpResponse:
     household = Household.get_default()
     today = timezone.localdate()
-    bounds = household.transactions.aggregate(first=Min("booking_date"), last=Max("booking_date"))
+    tags = list(household.tags.all())
+    tag = next((tag for tag in tags if str(tag.pk) == request.GET.get("tag")), None)
+    # With a tag, "all time" is the time span of its transactions
+    scope = household.transactions.filter(tag_links__tag=tag) if tag else household.transactions
+    bounds = scope.aggregate(first=Min("booking_date"), last=Max("booking_date"))
     period = parse_period(request.GET, today, bounds["first"], bounds["last"])
-    report = build_report(household, period, request.GET.get("path", ""))
+    report = build_report(household, period, request.GET.get("path", ""), tag)
 
     def link(target: Period) -> str:
-        return path_url(target, report.path)
+        return path_url(target, report.path, tag)
 
     month_period = period if period.kind == "month" else month(bounds["last"] or today)
     year_period = period if period.kind == "year" else year((bounds["last"] or today).year)
     context = {
         "report": report,
+        "tags": tags,
+        "clear_tag_url": path_url(period, report.path),
         "month": {
             "label": month_period.label,
             "url": link(month_period),

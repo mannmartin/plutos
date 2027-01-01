@@ -705,3 +705,24 @@ a.row:hover {
 .coverage .legend {
   margin-bottom: 4px;
 }
+
+/* Tag filter */
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.tags select {
+  font: inherit;
+  color: inherit;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 3px 6px;
+  margin-left: 6px;
+}

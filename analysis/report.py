@@ -30,7 +30,7 @@ from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 
 from households.models import Household
-from ledger.models import Category, CategoryKind, Transaction
+from ledger.models import Category, CategoryKind, Tag, Transaction
 
 from .periods import Period, month_end
 
@@ -234,21 +234,25 @@ class Report:
     columns: list[Column]
     transactions: TransactionList | None
     trend: Trend
+    tag: Tag | None = None
 
     def url(self, key: Key) -> str:
-        return path_url(self.period, key)
+        return path_url(self.period, key, self.tag)
 
 
-def path_url(period: Period, key: Key) -> str:
+def path_url(period: Period, key: Key, tag: Tag | None = None) -> str:
     params = dict(period.query)
     if key:
         params["path"] = "/".join(str(part) for part in key)
+    if tag is not None:
+        params["tag"] = str(tag.pk)
     return "?" + urlencode(params)
 
 
 class ReportBuilder:
-    def __init__(self, household: Household, period: Period, path: str):
+    def __init__(self, household: Household, period: Period, path: str, tag: Tag | None = None):
         self.household = household
+        self.tag = tag
         self.period = period
         self.previous_period = period.previous()
         self.tree = CategoryTree(household.categories.all())
@@ -257,7 +261,10 @@ class ReportBuilder:
         self.path = parse_path(path, self.current)
 
     def transactions(self, start: date, end: date) -> QuerySet[Transaction]:
-        return self.household.transactions.filter(booking_date__range=(start, end))
+        transactions = self.household.transactions.filter(booking_date__range=(start, end))
+        if self.tag is not None:
+            transactions = transactions.filter(tag_links__tag=self.tag)
+        return transactions
 
     def summary(self, period: Period) -> Summary:
         return summarize(grouped(self.transactions(period.start, period.end)), self.tree)
@@ -291,7 +298,7 @@ class ReportBuilder:
             previous=self.value(self.previous, key),
             parent_value=parent_value,
             months=self.period.months,
-            url=path_url(self.period, key),
+            url=path_url(self.period, key, self.tag),
             selected=self.path[: len(key)] == key,
             essential=key[0] == EXPENSE
             and isinstance(key[-1], int)
@@ -336,6 +343,7 @@ class ReportBuilder:
             columns=columns,
             transactions=transactions,
             trend=self.trend(),
+            tag=self.tag,
         )
 
     def left_over(self, summary: Summary | None) -> Decimal | None:
@@ -380,6 +388,8 @@ class ReportBuilder:
             "booking_date__gte": self.period.start.isoformat(),
             "booking_date__lte": self.period.end.isoformat(),
         }
+        if self.tag is not None:
+            admin_filter["tags__id__exact"] = str(self.tag.pk)
         if key[0] == UNCATEGORIZED:
             queryset = queryset.filter(category=None)
             admin_filter["categorized"] = "no"
@@ -461,5 +471,7 @@ class ReportBuilder:
         )
 
 
-def build_report(household: Household, period: Period, path: str = "") -> Report:
-    return ReportBuilder(household, period, path).build()
+def build_report(
+    household: Household, period: Period, path: str = "", tag: Tag | None = None
+) -> Report:
+    return ReportBuilder(household, period, path, tag).build()

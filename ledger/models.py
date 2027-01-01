@@ -165,6 +165,26 @@ class Category(models.Model):
             ancestor = ancestor.parent
 
 
+class Tag(models.Model):
+    """A label across categories, e.g. "Christmas 2026" on gifts, food and decorations."""
+
+    household = models.ForeignKey(
+        Household, on_delete=models.CASCADE, related_name="tags", verbose_name=_("household")
+    )
+    name = models.CharField(_("name"), max_length=100)
+
+    class Meta:
+        verbose_name = _("tag")
+        verbose_name_plural = _("tags")
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(fields=["household", "name"], name="unique_tag_name")
+        ]
+
+    def __str__(self) -> str:
+        return self.name
+
+
 class Recurrence(models.TextChoices):
     """How often a payment recurs; the forecast projects the scheduled ones."""
 
@@ -236,6 +256,13 @@ class Rule(models.Model):
         null=True,
         blank=True,
         help_text=_("Amount of the next payment, without a sign. Empty: the last amount paid."),
+    )
+    tags = models.ManyToManyField(
+        Tag,
+        blank=True,
+        related_name="rules",
+        verbose_name=_("tags"),
+        help_text=_("Added to every transaction this rule categorises."),
     )
 
     class Meta:
@@ -388,6 +415,13 @@ class Transaction(models.Model):
         help_text=_("Empty: as set on the rule (variable without a rule)."),
     )
     every_months = every_months_field()
+    tags: models.ManyToManyField = models.ManyToManyField(
+        Tag,
+        through="TransactionTag",
+        blank=True,
+        related_name="transactions",
+        verbose_name=_("tags"),
+    )
 
     class Meta:
         verbose_name = _("transaction")
@@ -420,3 +454,35 @@ class Transaction(models.Model):
     def total(self) -> Decimal:
         """Amount including the bank fee, i.e. the effect on the account balance."""
         return self.amount + self.fee
+
+
+class TransactionTag(models.Model):
+    """A tag on a transaction, set by hand or by the rule that categorised it."""
+
+    transaction = models.ForeignKey(
+        Transaction,
+        on_delete=models.CASCADE,
+        related_name="tag_links",
+        verbose_name=_("transaction"),
+    )
+    tag = models.ForeignKey(
+        Tag, on_delete=models.CASCADE, related_name="transaction_links", verbose_name=_("tag")
+    )
+    rule = models.ForeignKey(
+        Rule,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="tag_links",
+        verbose_name=_("added by rule"),
+    )
+
+    class Meta:
+        verbose_name = _("tag")
+        verbose_name_plural = _("tags")
+        constraints = [
+            models.UniqueConstraint(fields=["transaction", "tag"], name="unique_transaction_tag")
+        ]
+
+    def __str__(self) -> str:
+        return str(self.tag)

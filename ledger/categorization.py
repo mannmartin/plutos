@@ -28,6 +28,7 @@ from .models import (
     Operator,
     Rule,
     Transaction,
+    TransactionTag,
 )
 
 Predicate = Callable[[Transaction], bool]
@@ -171,6 +172,8 @@ class Plan:
     conflicts: list[Conflict] = field(default_factory=list)
     """Transactions matched by more than one rule; a plan with conflicts must not be applied."""
     unchanged: int = 0
+    scope: "QuerySet[Transaction] | None" = None
+    """The transactions that were planned, so their rule tags can be brought up to date."""
 
 
 def plan_categories(
@@ -188,7 +191,7 @@ def plan_categories(
     own_accounts = {normalize_account(account.number) for account in household.accounts.all()}
     transfer_category = household.categories.filter(own_transfers=True).first()
 
-    plan = Plan()
+    plan = Plan(scope=transactions)
     for transaction in transactions.select_related("account"):
         if (
             transfer_category is not None
@@ -236,7 +239,109 @@ def apply_plan(plan: Plan, overwrite_manual: bool = False) -> int:
     Transaction.objects.bulk_update(
         [change.transaction for change in changes], ["category", "category_source", "rule"]
     )
+    if plan.scope is not None:
+        sync_rule_tags(plan.scope)
     return len(changes)
+
+
+def sync_rule_tags(transactions: QuerySet[Transaction]) -> None:
+    """Give each transaction the tags of the rule that categorised it; manual tags stay."""
+    rule_tags: dict[int, set[int]] = {}
+    for rule_id, tag_id in Rule.tags.through.objects.filter(
+        rule__transactions__in=transactions
+    ).values_list("rule_id", "tag_id"):
+        rule_tags.setdefault(rule_id, set()).add(tag_id)
+    wanted = {
+        (transaction_id, tag_id, rule_id)
+        for transaction_id, rule_id in transactions.filter(rule__isnull=False).values_list(
+            "pk", "rule_id"
+        )
+        for tag_id in rule_tags.get(rule_id, ())
+    }
+    links = TransactionTag.objects.filter(transaction__in=transactions)
+    existing = {
+        (link.transaction_id, link.tag_id): link
+        for link in links.only("transaction", "tag", "rule")
+    }
+    stale = {
+        key
+        for key, link in existing.items()
+        if link.rule_id is not None and (*key, link.rule_id) not in wanted
+    }
+    TransactionTag.objects.filter(pk__in=[existing[key].pk for key in stale]).delete()
+    TransactionTag.objects.bulk_create(
+        TransactionTag(transaction_id=transaction_id, tag_id=tag_id, rule_id=rule_id)
+        for transaction_id, tag_id, rule_id in wanted
+        if (transaction_id, tag_id) not in existing or (transaction_id, tag_id) in stale
+    )
+
+
+PREVIEW_EXAMPLES = 10
+
+
+@dataclass
+class RulePreview:
+    """What an unsaved rule would match, shown while the rule is edited."""
+
+    matches: int = 0
+    examples: list[Transaction] = field(default_factory=list)
+    other_category: int = 0
+    """Matches that already have a different category (by hand or by another rule)."""
+    transfers: int = 0
+    """Matches that are own account transfers, which rules never change."""
+    conflicting_rules: dict[str, int] = field(default_factory=dict)
+    """Other enabled rules that match the same transactions, with how many."""
+    error: str = ""
+
+    @property
+    def conflicts(self) -> int:
+        return sum(self.conflicting_rules.values())
+
+
+def preview_rule(
+    household: Household,
+    logic: str,
+    conditions: list[Condition],
+    category_id: int | None = None,
+    rule_id: int | None = None,
+) -> RulePreview:
+    """Count the household's transactions an edited rule would match (``rule_id`` when it exists)."""
+    if not conditions:
+        return RulePreview(error=_("Add a condition to see which transactions it matches."))
+    try:
+        tests = [compile_condition(condition) for condition in conditions]
+    except ValueError as e:
+        return RulePreview(error=str(e))
+    combine = all if logic == Rule.Logic.ALL else any
+    rules = household.rules.filter(enabled=True).prefetch_related("conditions")
+    if rule_id is not None:
+        rules = rules.exclude(pk=rule_id)
+    others = [(rule, compile_rule(rule)) for rule in rules]
+    own_accounts = {normalize_account(account.number) for account in household.accounts.all()}
+    has_transfer_category = household.categories.filter(own_transfers=True).exists()
+
+    preview = RulePreview()
+    conflicts: dict[str, int] = {}
+    for transaction in household.transactions.select_related("account", "category"):
+        if not combine(test(transaction) for test in tests):
+            continue
+        preview.matches += 1
+        if len(preview.examples) < PREVIEW_EXAMPLES:
+            preview.examples.append(transaction)
+        if (
+            has_transfer_category
+            and transaction.counterparty_account
+            and normalize_account(transaction.counterparty_account) in own_accounts
+        ):
+            preview.transfers += 1
+            continue
+        for rule, matches in others:
+            if matches(transaction):
+                conflicts[rule.name] = conflicts.get(rule.name, 0) + 1
+        if transaction.category_id and transaction.category_id != category_id:
+            preview.other_category += 1
+    preview.conflicting_rules = dict(sorted(conflicts.items(), key=lambda item: -item[1]))
+    return preview
 
 
 def categorize(

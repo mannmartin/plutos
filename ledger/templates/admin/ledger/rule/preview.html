@@ -1,0 +1,36 @@
+{% load i18n %}
+{% if preview.error %}
+  <p class="rule-preview-note">{{ preview.error }}</p>
+{% else %}
+  <p class="rule-preview-count">
+    {% blocktranslate count counter=preview.matches %}Matches {{ counter }} transaction.{% plural %}Matches {{ counter }} transactions.{% endblocktranslate %}
+  </p>
+  <ul class="rule-preview-details">
+    {% if preview.conflicts %}
+      <li class="errornote">{% blocktranslate count counter=preview.conflicts %}{{ counter }} match also matches another rule, so after saving no categories would change until the rules are made more specific:{% plural %}{{ counter }} matches also match another rule, so after saving no categories would change until the rules are made more specific:{% endblocktranslate %}
+        {% for name, count in preview.conflicting_rules.items %}{{ name }} ({{ count }}){% if not forloop.last %}, {% endif %}{% endfor %}</li>
+    {% endif %}
+    {% if preview.other_category %}
+      <li>{% blocktranslate count counter=preview.other_category %}{{ counter }} already has a different category (manual categories are kept).{% plural %}{{ counter }} already have a different category (manual categories are kept).{% endblocktranslate %}</li>
+    {% endif %}
+    {% if preview.transfers %}
+      <li>{% blocktranslate count counter=preview.transfers %}{{ counter }} is a transfer between own accounts; rules do not change those.{% plural %}{{ counter }} are transfers between own accounts; rules do not change those.{% endblocktranslate %}</li>
+    {% endif %}
+  </ul>
+  {% if preview.examples %}
+    <table>
+      <thead><tr><th>{% translate "booking date" %}</th><th>{% translate "counterparty" %}</th><th>{% translate "amount" %}</th><th>{% translate "category" %}</th></tr></thead>
+      <tbody>
+        {% for transaction in preview.examples %}
+          <tr>
+            <td>{{ transaction.booking_date|date:"j. n. Y" }}</td>
+            <td>{{ transaction.counterparty_name|default:transaction.transaction_type }}</td>
+            <td>{{ transaction.amount }}</td>
+            <td>{{ transaction.category|default:"–" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if preview.matches > preview.examples|length %}<p class="help">{% blocktranslate with shown=preview.examples|length %}The newest {{ shown }} are shown.{% endblocktranslate %}</p>{% endif %}
+  {% endif %}
+{% endif %}

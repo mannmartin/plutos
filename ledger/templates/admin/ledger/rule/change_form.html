@@ -1,0 +1,33 @@
+{% extends "admin/change_form.html" %}
+{% load i18n %}
+
+{% block after_related_objects %}
+  {{ block.super }}
+  <fieldset class="module aligned">
+    <h2>{% translate "Matching transactions" %}</h2>
+    <div class="form-row" id="rule-preview" data-url="{% url 'admin:ledger_rule_preview' %}{% if original.pk %}?rule={{ original.pk }}{% endif %}">
+      <p class="help">{% translate "Fill in the conditions to see which transactions the rule matches." %}</p>
+    </div>
+  </fieldset>
+  <script>
+    // Ask the server which transactions the conditions match, as they are being edited
+    (() => {
+      const box = document.getElementById("rule-preview");
+      const form = box.closest("form");
+      let timer = null;
+      let latest = 0;
+      const refresh = async () => {
+        const request = ++latest;
+        const response = await fetch(box.dataset.url, { method: "POST", body: new FormData(form) });
+        if (request === latest && response.ok) box.innerHTML = await response.text();
+      };
+      const schedule = () => {
+        clearTimeout(timer);
+        timer = setTimeout(refresh, 400);
+      };
+      form.addEventListener("input", schedule);
+      form.addEventListener("change", schedule);
+      refresh();
+    })();
+  </script>
+{% endblock %}

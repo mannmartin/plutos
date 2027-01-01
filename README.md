@@ -87,7 +87,15 @@ In the admin's transaction list you can:
 - use **Reset manual categories to rules** to undo manual categories;
 - follow the **rule** column to the rule that set a category, or to **+ create rule**, which opens
   a new rule prefilled from that transaction;
-- filter by "categorised", category source, kind and category.
+- filter by categorisation, category source, kind, category and tag, or click
+  **Uncategorised: N** at the top of the list;
+- select transactions and use **Add tag** / **Remove tag**, e.g. "Christmas 2026" across gifts,
+  food and decorations.
+
+While a rule is edited, its form shows which transactions the conditions match: how many, the
+newest examples, how many already have another category, and which other rules match the same
+transactions (they would conflict). A rule can also add **tags** to the transactions it
+categorises; they are removed again when the rule no longer categorises the transaction.
 
 ### Analysis
 
@@ -103,6 +111,8 @@ transaction links to the admin, where its category can be fixed.
   out, and uncategorised transactions are shown apart from the totals.
 - **Extras:** share of the parent, change against the previous period of the same length,
   monthly average (ranges over 1.5 months) and a monthly trend of the selected item.
+- **Tags:** pick a tag above the time ranges to see only its transactions; "All time" then covers
+  the tag's whole span. The tag list in the admin links straight to each tag's analysis.
 - **Essential expenses:** tick **essential** for expense categories that have to be paid every
   year (in the admin's category list; subcategories inherit it). The page then shows the essential
   expenses, i.e. the minimum income needed, and what **could be saved**: income minus essential

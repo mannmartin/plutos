@@ -3,18 +3,20 @@ from urllib.parse import urlencode
 from django import forms
 from django.contrib import admin, messages
 from django.contrib.admin import helpers
+from django.core.exceptions import PermissionDenied
 from django.db import models
 from django.db.models import Count, QuerySet
 from django.http import HttpRequest
 from django.template.response import TemplateResponse
-from django.urls import reverse
+from django.urls import path, reverse
+from django.utils.functional import Promise
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 
 from households.models import Household
 
-from .categorization import apply_plan, plan_categories
+from .categorization import apply_plan, plan_categories, preview_rule
 from .models import (
     Account,
     Category,
@@ -26,7 +28,9 @@ from .models import (
     Recurrence,
     Rule,
     Statement,
+    Tag,
     Transaction,
+    TransactionTag,
 )
 
 CONFLICT_EXAMPLES = 5
@@ -81,6 +85,11 @@ def recategorize(
             )
             % {"count": count},
         )
+
+
+def number(value: str | None) -> int | None:
+    """A primary key from request data, or None."""
+    return int(value) if value and value.isdigit() else None
 
 
 def condition_for(transaction: Transaction) -> dict[str, str]:
@@ -177,6 +186,24 @@ class CategoryAdmin(HouseholdModelAdmin):
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
 
+@admin.register(Tag)
+class TagAdmin(HouseholdModelAdmin):
+    list_display = ["name", "transaction_count", "analysis_link"]
+    search_fields = ["name"]
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(transaction_count=Count("transactions"))
+
+    @admin.display(description=_("transactions"), ordering="transaction_count")
+    def transaction_count(self, tag):
+        return tag.transaction_count
+
+    @admin.display(description=_("analysis"))
+    def analysis_link(self, tag: Tag) -> str:
+        url = reverse("analysis:overview") + "?" + urlencode({"range": "all", "tag": tag.pk})
+        return format_html('<a href="{}">{}</a>', url, _("Show in the analysis"))
+
+
 class ConditionInline(admin.TabularInline):
     model = Condition
     extra = 1
@@ -190,6 +217,7 @@ class RuleAdmin(HouseholdModelAdmin):
     list_filter = ["enabled", "recurrence", ("category", CategoryListFilter)]
     search_fields = ["name", "conditions__value"]
     list_select_related = ["category", "category__parent"]
+    autocomplete_fields = ["tags"]
     inlines = [ConditionInline]
 
     def get_queryset(self, request):
@@ -203,6 +231,43 @@ class RuleAdmin(HouseholdModelAdmin):
         if db_field.name == "category":
             kwargs["queryset"] = Category.objects.select_related("parent")
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+    def get_urls(self):
+        preview = self.admin_site.admin_view(self.preview_view)
+        return [path("preview/", preview, name="ledger_rule_preview"), *super().get_urls()]
+
+    def preview_view(self, request: HttpRequest) -> TemplateResponse:
+        """How many transactions the rule being edited would match (posted from the form)."""
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        data = request.POST
+        household_id = number(data.get("household"))
+        household = Household.objects.filter(pk=household_id).first() if household_id else None
+        conditions = []
+        for index in range(min(number(data.get("conditions-TOTAL_FORMS")) or 0, 100)):
+            prefix = f"conditions-{index}-"
+            field, value = data.get(prefix + "field", ""), data.get(prefix + "value", "")
+            if data.get(prefix + "DELETE") or not value.strip():
+                continue
+            if field not in ConditionField.values:
+                continue
+            operator = data.get(prefix + "operator", "")
+            conditions.append(
+                Condition(
+                    field=field,
+                    operator=operator if operator in Operator.values else Operator.CONTAINS,
+                    value=value,
+                    negate=bool(data.get(prefix + "negate")),
+                )
+            )
+        preview = preview_rule(
+            household or Household.get_default(),
+            data.get("logic", Rule.Logic.ALL),
+            conditions,
+            category_id=number(data.get("category")),
+            rule_id=number(request.GET.get("rule")),
+        )
+        return TemplateResponse(request, "admin/ledger/rule/preview.html", {"preview": preview})
 
     def source_transaction(self, request) -> Transaction | None:
         """The transaction a new rule is created from (``?from_transaction=<pk>``)."""
@@ -243,11 +308,11 @@ class RuleAdmin(HouseholdModelAdmin):
 
 
 class CategorizedFilter(admin.SimpleListFilter):
-    title = _("categorised")
+    title = _("categorisation")
     parameter_name = "categorized"
 
     def lookups(self, request, model_admin):
-        return [("yes", _("Yes")), ("no", _("No"))]
+        return [("no", _("Uncategorised")), ("yes", _("Categorised"))]
 
     def queryset(self, request, queryset):
         if self.value() == "yes":
@@ -268,6 +333,36 @@ class SetCategoryForm(forms.Form):
         )
 
 
+class TagForm(forms.Form):
+    """Pick an existing tag or name a new one (only offered when ``allow_new``)."""
+
+    def __init__(self, data, transactions: QuerySet[Transaction], allow_new: bool):
+        super().__init__(data)
+        tags = Tag.objects.filter(household__transactions__in=transactions).distinct()
+        if not allow_new:
+            tags = tags.filter(transactions__in=transactions).distinct()
+        self.fields["tag"] = forms.ModelChoiceField(tags, label=_("tag"), required=not allow_new)
+        if allow_new:
+            self.fields["new_tag"] = forms.CharField(
+                label=_("or a new tag"), max_length=100, required=False
+            )
+        self.allow_new = allow_new
+
+    def clean(self):
+        data = super().clean() or {}
+        if self.allow_new and not data.get("tag") and not data.get("new_tag", "").strip():
+            raise forms.ValidationError(_("Choose a tag or enter a new one."))
+        return data
+
+
+class TransactionTagInline(admin.TabularInline):
+    model = TransactionTag
+    extra = 1
+    autocomplete_fields = ["tag"]
+    readonly_fields = ["rule"]
+    verbose_name_plural = _("tags (from a rule they come back when the rules are applied)")
+
+
 @admin.register(Transaction)
 class TransactionAdmin(admin.ModelAdmin):
     list_display = [
@@ -279,6 +374,7 @@ class TransactionAdmin(admin.ModelAdmin):
         "fee",
         "category",
         "rule_link",
+        "tag_list",
         "member",
     ]
     list_editable = ["category"]
@@ -289,6 +385,7 @@ class TransactionAdmin(admin.ModelAdmin):
         "category__kind",
         "recurrence",
         ("category", CategoryListFilter),
+        "tags",
         "account",
         "transaction_type",
         "member",
@@ -301,6 +398,7 @@ class TransactionAdmin(admin.ModelAdmin):
     ]
     date_hierarchy = "booking_date"
     list_select_related = ["account", "category", "category__parent", "rule"]
+    inlines = [TransactionTagInline]
     readonly_fields = [
         "household",
         "account",
@@ -315,9 +413,26 @@ class TransactionAdmin(admin.ModelAdmin):
         "reset_to_rules",
         "apply_rules",
         "apply_rules_overwriting_manual",
+        "add_tag",
+        "remove_tag",
         "mark_one_off",
         "reset_recurrence",
     ]
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).prefetch_related("tags")
+
+    @admin.display(description=_("tags"))
+    def tag_list(self, transaction: Transaction) -> str:
+        return ", ".join(tag.name for tag in transaction.tags.all())
+
+    def changelist_view(self, request, extra_context=None):
+        extra_context = {
+            **(extra_context or {}),
+            "uncategorized_count": Transaction.objects.filter(category=None).count(),
+            "uncategorized_active": request.GET.get(CategorizedFilter.parameter_name) == "no",
+        }
+        return super().changelist_view(request, extra_context)
 
     def formfield_for_foreignkey(self, db_field, request, **kwargs):
         if db_field.name == "category":
@@ -412,3 +527,46 @@ class TransactionAdmin(admin.ModelAdmin):
     @admin.action(description=_("Reset recurrence to the rule"))
     def reset_recurrence(self, request: HttpRequest, queryset: QuerySet[Transaction]) -> None:
         queryset.update(recurrence="", every_months=None)
+
+    @admin.action(description=_("Add tag"))
+    def add_tag(self, request: HttpRequest, queryset: QuerySet[Transaction]):
+        form = TagForm(request.POST if "apply" in request.POST else None, queryset, True)
+        if not form.is_valid():
+            return self.tag_form(request, queryset, form, "add_tag", _("Add tag"))
+        for household in Household.objects.filter(transactions__in=queryset).distinct():
+            tag = form.cleaned_data["tag"]
+            if tag is None:
+                tag, _created = Tag.objects.get_or_create(
+                    household=household, name=form.cleaned_data["new_tag"].strip()
+                )
+            tagged = TransactionTag.objects.filter(tag=tag).values("transaction")
+            TransactionTag.objects.bulk_create(
+                TransactionTag(transaction=transaction, tag=tag)
+                for transaction in queryset.filter(household=household).exclude(pk__in=tagged)
+            )
+        messages.success(request, _("Tag “%(tag)s” added.") % {"tag": tag})
+        return None
+
+    @admin.action(description=_("Remove tag"))
+    def remove_tag(self, request: HttpRequest, queryset: QuerySet[Transaction]):
+        form = TagForm(request.POST if "apply" in request.POST else None, queryset, False)
+        if not form.is_valid():
+            return self.tag_form(request, queryset, form, "remove_tag", _("Remove tag"))
+        tag = form.cleaned_data["tag"]
+        TransactionTag.objects.filter(tag=tag, transaction__in=queryset).delete()
+        messages.success(request, _("Tag “%(tag)s” removed.") % {"tag": tag})
+        return None
+
+    def tag_form(
+        self, request, queryset, form, action: str, title: str | Promise
+    ) -> TemplateResponse:
+        context = {
+            **self.admin_site.each_context(request),
+            "title": title,
+            "opts": self.model._meta,
+            "form": form,
+            "transactions": queryset,
+            "action": action,
+            "action_checkbox_name": helpers.ACTION_CHECKBOX_NAME,
+        }
+        return TemplateResponse(request, "admin/ledger/transaction/tag.html", context)

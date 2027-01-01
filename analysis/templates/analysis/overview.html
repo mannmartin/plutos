@@ -21,13 +21,28 @@
   <form class="custom{% if report.period.kind == 'custom' %} active{% endif %}" method="get">
     <input type="hidden" name="range" value="custom">
     {% if report.path %}<input type="hidden" name="path" value="{{ report.path|join:'/' }}">{% endif %}
+    {% if report.tag %}<input type="hidden" name="tag" value="{{ report.tag.pk }}">{% endif %}
     <label>{% translate "From" %} <input type="date" name="from" value="{{ report.period.start|date:'Y-m-d' }}" required></label>
     <label>{% translate "To" %} <input type="date" name="to" value="{{ report.period.end|date:'Y-m-d' }}" required></label>
     <button type="submit">{% translate "Show" %}</button>
   </form>
 </nav>
 
-<h1>{{ report.period.label }} <small>{{ report.period.dates }}</small></h1>
+{% if tags %}
+  <form class="tags" method="get" aria-label="{% translate 'Tag' %}">
+    <input type="hidden" name="range" value="all">
+    <label>{% translate "Tag" %}
+      <select name="tag" onchange="this.form.submit()">
+        <option value="">{% translate "all transactions" %}</option>
+        {% for tag in tags %}<option value="{{ tag.pk }}"{% if tag == report.tag %} selected{% endif %}>{{ tag.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <noscript><button type="submit">{% translate "Show" %}</button></noscript>
+    {% if report.tag %}<a href="{{ clear_tag_url }}">{% translate "Remove the tag filter" %}</a>{% endif %}
+  </form>
+{% endif %}
+
+<h1>{% if report.tag %}{{ report.tag.name }} · {% endif %}{{ report.period.label }} <small>{{ report.period.dates }}</small></h1>
 
 <div class="strip" id="strip">
   <section class="column tiles">

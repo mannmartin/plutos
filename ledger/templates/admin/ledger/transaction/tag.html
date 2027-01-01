@@ -1,0 +1,43 @@
+{% extends "admin/base_site.html" %}
+{% load i18n l10n static admin_urls %}
+
+{% block extrahead %}
+  {{ block.super }}
+  <script src="{% static 'admin/js/cancel.js' %}" async></script>
+{% endblock %}
+
+{% block bodyclass %}{{ block.super }} app-{{ opts.app_label }} model-{{ opts.model_name }}{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+  &rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+  &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+  &rsaquo; {{ title }}
+</div>
+{% endblock %}
+
+{% block content %}
+{% with count=transactions|length %}
+<p>
+  {% blocktranslate count counter=count %}{{ counter }} selected transaction:{% plural %}{{ counter }} selected transactions:{% endblocktranslate %}
+</p>
+<ul>
+  {% for transaction in transactions|slice:":20" %}
+    <li>{{ transaction }}{% if transaction.category %} ({{ transaction.category }}){% endif %}</li>
+  {% endfor %}
+  {% if count > 20 %}<li>…</li>{% endif %}
+</ul>
+{% endwith %}
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  {% for transaction in transactions %}
+    <input type="hidden" name="{{ action_checkbox_name }}" value="{{ transaction.pk|unlocalize }}">
+  {% endfor %}
+  <input type="hidden" name="action" value="{{ action }}">
+  <input type="hidden" name="apply" value="1">
+  <input type="submit" value="{{ title }}">
+  <a href="#" class="button cancel-link">{% translate 'No, take me back' %}</a>
+</form>
+{% endblock %}
